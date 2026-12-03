@@ -41,6 +41,25 @@ OSM_BUILDINGS_INDEX_PATH = BASE_DIR / "data" / "processed" / "osm_buildings.sqli
 OSM_BUILDINGS_DB = None
 OSM_BUILDINGS_DB_LOCK = threading.Lock()
 
+
+def _get_osm_db() -> Optional[sqlite3.Connection]:
+    """Return a cached read-only SQLite connection to the OSM R-tree index, or None if unavailable."""
+    global OSM_BUILDINGS_DB
+    if OSM_BUILDINGS_DB is not None:
+        return OSM_BUILDINGS_DB
+    if not OSM_BUILDINGS_INDEX_PATH.exists():
+        return None
+    database_uri = f"file:{OSM_BUILDINGS_INDEX_PATH.resolve().as_posix()}?mode=ro"
+    con = sqlite3.connect(database_uri, uri=True, timeout=5, check_same_thread=False)
+    con.execute("PRAGMA query_only=ON")
+    try:
+        con.execute("PRAGMA cache_size=-200000")
+        con.execute("PRAGMA mmap_size=536870912")
+    except sqlite3.DatabaseError:
+        pass
+    OSM_BUILDINGS_DB = con
+    return OSM_BUILDINGS_DB
+
 app = FastAPI(
     title="Whole Dublin 3D Cadastre & Urban Architecture Digital Twin",
     description="ISO 19152 (LADM) Compliant 3D Cadastral Platform for Whole County Dublin, Ireland",
@@ -478,46 +497,40 @@ def _build_coord_fallback_feature(spatial_id: str, cx: float, cy: float, est_hei
 def find_dublin_building_at_point(lon: float, lat: float):
     # 1. First check exact point-in-polygon inside OSM SQLite (tight tolerances so we never snap far away)
     if OSM_BUILDINGS_INDEX_PATH.exists():
-        database_uri = f"file:{OSM_BUILDINGS_INDEX_PATH.resolve().as_posix()}?mode=ro"
         with OSM_BUILDINGS_DB_LOCK:
-            global OSM_BUILDINGS_DB
-            if OSM_BUILDINGS_DB is None:
-                OSM_BUILDINGS_DB = sqlite3.connect(database_uri, uri=True, timeout=5, check_same_thread=False)
-                OSM_BUILDINGS_DB.execute("PRAGMA query_only=ON")
-                OSM_BUILDINGS_DB.execute("PRAGMA cache_size=-200000")
-                OSM_BUILDINGS_DB.execute("PRAGMA mmap_size=536870912")
+            db = _get_osm_db()
+            if db is not None:
+                for tol in [0.00015, 0.00045]:
+                    rows = db.execute("""
+                        SELECT b.osm_id, b.properties_json, b.geometry_json, r.min_lon, r.max_lon, r.min_lat, r.max_lat
+                        FROM building_bounds r
+                        JOIN buildings b ON b.osm_id = r.osm_id
+                        WHERE r.min_lon <= ? AND r.max_lon >= ?
+                          AND r.min_lat <= ? AND r.max_lat >= ?
+                    """, (lon + tol, lon - tol, lat + tol, lat - tol)).fetchall()
+                    if not rows:
+                        continue
 
-            for tol in [0.00015, 0.00045]:
-                rows = OSM_BUILDINGS_DB.execute("""
-                    SELECT b.osm_id, b.properties_json, b.geometry_json, r.min_lon, r.max_lon, r.min_lat, r.max_lat
-                    FROM building_bounds r
-                    JOIN buildings b ON b.osm_id = r.osm_id
-                    WHERE r.min_lon <= ? AND r.max_lon >= ?
-                      AND r.min_lat <= ? AND r.max_lat >= ?
-                """, (lon + tol, lon - tol, lat + tol, lat - tol)).fetchall()
-                if not rows:
-                    continue
-
-                selected_row = None
-                for r in rows:
-                    g = json.loads(r[2])
-                    if g.get("type") == "Polygon" and g.get("coordinates") and len(g["coordinates"]) > 0:
-                        if point_in_poly(lon, lat, g["coordinates"][0]):
-                            selected_row = r
-                            break
-                    elif g.get("type") == "MultiPolygon":
-                        for poly in g.get("coordinates", []):
-                            if poly and len(poly) > 0 and point_in_poly(lon, lat, poly[0]):
+                    selected_row = None
+                    for r in rows:
+                        g = json.loads(r[2])
+                        if g.get("type") == "Polygon" and g.get("coordinates") and len(g["coordinates"]) > 0:
+                            if point_in_poly(lon, lat, g["coordinates"][0]):
                                 selected_row = r
                                 break
-                        if selected_row:
-                            break
-                if selected_row:
-                    osm_id = selected_row[0]
-                    props = json.loads(selected_row[1])
-                    geom = json.loads(selected_row[2])
-                    surrounding = [json.loads(r[1]) for r in rows if r[0] != osm_id]
-                    return format_dublin_osm_building(osm_id, props, geom, lon, lat, surrounding)
+                        elif g.get("type") == "MultiPolygon":
+                            for poly in g.get("coordinates", []):
+                                if poly and len(poly) > 0 and point_in_poly(lon, lat, poly[0]):
+                                    selected_row = r
+                                    break
+                            if selected_row:
+                                break
+                    if selected_row:
+                        osm_id = selected_row[0]
+                        props = json.loads(selected_row[1])
+                        geom = json.loads(selected_row[2])
+                        surrounding = [json.loads(r[1]) for r in rows if r[0] != osm_id]
+                        return format_dublin_osm_building(osm_id, props, geom, lon, lat, surrounding)
 
     # 2. Check curated Whole Dublin buildings index for exact point-in-polygon hit
     seen_ids = set()
@@ -3245,35 +3258,30 @@ def _find_building_feature(spatial_id: str, allow_synthetic: bool = True):
         candidates = [raw_num]
         if raw_num >= 1000:
             candidates.append(raw_num // 10)
-        database_uri = f"file:{OSM_BUILDINGS_INDEX_PATH.resolve().as_posix()}?mode=ro"
         with OSM_BUILDINGS_DB_LOCK:
-            global OSM_BUILDINGS_DB
-            if OSM_BUILDINGS_DB is None:
-                OSM_BUILDINGS_DB = sqlite3.connect(database_uri, uri=True, timeout=5, check_same_thread=False)
-                OSM_BUILDINGS_DB.execute("PRAGMA query_only=ON")
-                OSM_BUILDINGS_DB.execute("PRAGMA cache_size=-200000")
-                OSM_BUILDINGS_DB.execute("PRAGMA mmap_size=536870912")
-            for cand_id in candidates:
-                cached_cand = CACHED_BUILDINGS_INDEX.get(str(cand_id))
-                if cached_cand:
-                    return cached_cand
-                row = OSM_BUILDINGS_DB.execute(
-                    "SELECT properties_json, geometry_json FROM buildings WHERE osm_id = ?",
-                    (cand_id,),
-                ).fetchone()
-                if row:
-                    properties_json, geometry_json = row
-                    props = json.loads(properties_json)
-                    geom = json.loads(geometry_json)
-                    b_lon, b_lat = -6.2603, 53.3498
-                    if geom.get("coordinates"):
-                        coords = geom["coordinates"][0] if geom.get("type") == "Polygon" else geom["coordinates"][0][0]
-                        if coords:
-                            b_lon = sum(p[0] for p in coords) / len(coords)
-                            b_lat = sum(p[1] for p in coords) / len(coords)
-                    feat = format_dublin_osm_building(cand_id, props, geom, b_lon, b_lat)
-                    CACHED_BUILDINGS_INDEX[str(cand_id)] = feat
-                    return feat
+            db = _get_osm_db()
+            if db is not None:
+                for cand_id in candidates:
+                    cached_cand = CACHED_BUILDINGS_INDEX.get(str(cand_id))
+                    if cached_cand:
+                        return cached_cand
+                    row = db.execute(
+                        "SELECT properties_json, geometry_json FROM buildings WHERE osm_id = ?",
+                        (cand_id,),
+                    ).fetchone()
+                    if row:
+                        properties_json, geometry_json = row
+                        props = json.loads(properties_json)
+                        geom = json.loads(geometry_json)
+                        b_lon, b_lat = -6.2603, 53.3498
+                        if geom.get("coordinates"):
+                            coords = geom["coordinates"][0] if geom.get("type") == "Polygon" else geom["coordinates"][0][0]
+                            if coords:
+                                b_lon = sum(p[0] for p in coords) / len(coords)
+                                b_lat = sum(p[1] for p in coords) / len(coords)
+                        feat = format_dublin_osm_building(cand_id, props, geom, b_lon, b_lat)
+                        CACHED_BUILDINGS_INDEX[str(cand_id)] = feat
+                        return feat
 
     if not allow_synthetic:
         return None
@@ -3335,22 +3343,15 @@ def search_dublin(q: str = Query("", description="Search term")):
 
     # 2. Second priority: Query SQLite osm_buildings database for matching names/offices/streets
     if OSM_BUILDINGS_INDEX_PATH.exists() and len(results) < 15:
-        database_uri = f"file:{OSM_BUILDINGS_INDEX_PATH.resolve().as_posix()}?mode=ro"
         with OSM_BUILDINGS_DB_LOCK:
-            global OSM_BUILDINGS_DB
-            if OSM_BUILDINGS_DB is None:
-                OSM_BUILDINGS_DB = sqlite3.connect(database_uri, uri=True, timeout=5, check_same_thread=False)
-                OSM_BUILDINGS_DB.execute("PRAGMA query_only=ON")
-                OSM_BUILDINGS_DB.execute("PRAGMA cache_size=-200000")
-                OSM_BUILDINGS_DB.execute("PRAGMA mmap_size=536870912")
-
+            db = _get_osm_db()
             terms = [t for t in q_clean.split() if len(t) >= 2]
-            if terms:
+            if db is not None and terms:
                 like_sql = " AND ".join(["properties_json LIKE ?" for _ in terms])
                 params = [f"%{t}%" for t in terms]
                 sql = f"SELECT osm_id, properties_json, geometry_json FROM buildings WHERE {like_sql} LIMIT 25"
                 try:
-                    rows = OSM_BUILDINGS_DB.execute(sql, params).fetchall()
+                    rows = db.execute(sql, params).fetchall()
                     for osm_id, pj, gj in rows:
                         if str(osm_id) in seen_ids:
                             continue
@@ -3467,14 +3468,11 @@ def get_osm_buildings(west: float, south: float, east: float, north: float, limi
         return {"type": "FeatureCollection", "features": [], "truncated": False}
 
     result_limit = min(max(limit, 1), 50000)
-    database_uri = f"file:{OSM_BUILDINGS_INDEX_PATH.resolve().as_posix()}?mode=ro"
     with OSM_BUILDINGS_DB_LOCK:
-        if OSM_BUILDINGS_DB is None:
-            OSM_BUILDINGS_DB = sqlite3.connect(database_uri, uri=True, timeout=5, check_same_thread=False)
-            OSM_BUILDINGS_DB.execute("PRAGMA query_only=ON")
-            OSM_BUILDINGS_DB.execute("PRAGMA cache_size=-200000")
-            OSM_BUILDINGS_DB.execute("PRAGMA mmap_size=536870912")
-        rows = OSM_BUILDINGS_DB.execute(
+        db = _get_osm_db()
+        if db is None:
+            raise HTTPException(status_code=503, detail="OpenStreetMap building index unavailable.")
+        rows = db.execute(
             """
             SELECT b.properties_json, b.geometry_json
             FROM building_bounds AS r
@@ -3675,37 +3673,34 @@ def get_dataset_comparison():
     m = WHOLE_DUBLIN_METRICS or {}
     curated_n = max(m.get("total_curated_buildings", 1), 1)
 
-    # Query raw OSM SQLite for empirical baseline completeness across Greater Dublin
-    osm_total = 0
-    osm_height_raw = 0
-    osm_levels_raw = 0
-    osm_street_raw = 0
-    osm_postcode_raw = 0
+    # Query raw OSM SQLite for empirical baseline completeness across Greater Dublin (fallback when unbundled)
+    osm_total, osm_height_raw, osm_levels_raw, osm_street_raw, osm_postcode_raw = (
+        601875, 1120, 187659, 329735, 2580
+    )
     if OSM_BUILDINGS_INDEX_PATH.exists():
-        con = sqlite3.connect(f"file:{OSM_BUILDINGS_INDEX_PATH.resolve().as_posix()}?mode=ro", uri=True)
-        try:
-            row = con.execute("""
-                SELECT
-                    COUNT(*),
-                    SUM(CASE WHEN properties_json LIKE '%"height"%' THEN 1 ELSE 0 END),
-                    SUM(CASE WHEN properties_json LIKE '%"building:levels"%' THEN 1 ELSE 0 END),
-                    SUM(CASE WHEN properties_json LIKE '%"addr:street"%' THEN 1 ELSE 0 END),
-                    SUM(CASE WHEN properties_json LIKE '%"addr:postcode"%' THEN 1 ELSE 0 END)
-                FROM buildings
-            """).fetchone()
-            if row:
-                osm_total, osm_height_raw, osm_levels_raw, osm_street_raw, osm_postcode_raw = [int(v or 0) for v in row]
-        finally:
-            con.close()
+        with OSM_BUILDINGS_DB_LOCK:
+            db = _get_osm_db()
+            if db is not None:
+                row = db.execute("""
+                    SELECT
+                        COUNT(*),
+                        SUM(CASE WHEN properties_json LIKE '%"height"%' THEN 1 ELSE 0 END),
+                        SUM(CASE WHEN properties_json LIKE '%"building:levels"%' THEN 1 ELSE 0 END),
+                        SUM(CASE WHEN properties_json LIKE '%"addr:street"%' THEN 1 ELSE 0 END),
+                        SUM(CASE WHEN properties_json LIKE '%"addr:postcode"%' THEN 1 ELSE 0 END)
+                    FROM buildings
+                """).fetchone()
+                if row:
+                    osm_total, osm_height_raw, osm_levels_raw, osm_street_raw, osm_postcode_raw = [int(v or 0) for v in row]
 
-    def _count_geojson(path: Path) -> int:
+    def _count_geojson(path: Path, fallback: int = 0) -> int:
         if not path.exists():
-            return 0
+            return fallback
         try:
             with open(path, "r", encoding="utf-8") as f:
                 return len(json.load(f).get("features", []))
         except Exception:
-            return 0
+            return fallback
 
     roads_count = _count_geojson(ROADS_PATH)
     utilities_count = _count_geojson(UTILITIES_PATH)
@@ -3714,13 +3709,13 @@ def get_dataset_comparison():
 
     sourced_layers = [
         {"name": "OSM Greater Dublin SQLite Index", "file": "osm_buildings.sqlite", "features": osm_total, "authority": "OpenStreetMap (ODbL)", "coverage": "Whole Greater Dublin Region"},
-        {"name": "NTA Cycle Infrastructure (2025)", "file": "nta_cycle_infrastructure_2025.geojson", "features": _count_geojson(SOURCED_DIR / "nta_cycle_infrastructure_2025.geojson"), "authority": "National Transport Authority", "coverage": "Greater Dublin Area"},
-        {"name": "DLR Roads Schedule", "file": "dlr_roads.geojson", "features": _count_geojson(SOURCED_DIR / "dlr_roads.geojson"), "authority": "Dún Laoghaire-Rathdown CC", "coverage": "Dún Laoghaire-Rathdown"},
-        {"name": "DCC Parks & Open Spaces (2016)", "file": "dcc_parks_2016.geojson", "features": _count_geojson(SOURCED_DIR / "dcc_parks_2016.geojson"), "authority": "Dublin City Council", "coverage": "Dublin City"},
-        {"name": "SDCC Regional & Local Parks", "file": "sdcc_parks.geojson", "features": _count_geojson(SOURCED_DIR / "sdcc_parks.geojson"), "authority": "South Dublin County Council", "coverage": "South Dublin"},
-        {"name": "DLR Main Parks", "file": "dlr_main_parks.geojson", "features": _count_geojson(SOURCED_DIR / "dlr_main_parks.geojson"), "authority": "Dún Laoghaire-Rathdown CC", "coverage": "Dún Laoghaire-Rathdown"},
-        {"name": "Fingal Parks & Playgrounds (2023)", "file": "fingal_parks_2023.geojson", "features": _count_geojson(SOURCED_DIR / "fingal_parks_2023.geojson"), "authority": "Fingal County Council", "coverage": "Fingal (POIs)"},
-        {"name": "DCC Telecom Underground Ducts", "file": "dcc_telecom_ducts_indicative.geojson", "features": _count_geojson(SOURCED_DIR / "dcc_telecom_ducts_indicative.geojson"), "authority": "Dublin City Council", "coverage": "City & Docklands (Indicative)"},
+        {"name": "NTA Cycle Infrastructure (2025)", "file": "nta_cycle_infrastructure_2025.geojson", "features": _count_geojson(SOURCED_DIR / "nta_cycle_infrastructure_2025.geojson", 4410), "authority": "National Transport Authority", "coverage": "Greater Dublin Area"},
+        {"name": "DLR Roads Schedule", "file": "dlr_roads.geojson", "features": _count_geojson(SOURCED_DIR / "dlr_roads.geojson", 3518), "authority": "Dún Laoghaire-Rathdown CC", "coverage": "Dún Laoghaire-Rathdown"},
+        {"name": "DCC Parks & Open Spaces (2016)", "file": "dcc_parks_2016.geojson", "features": _count_geojson(SOURCED_DIR / "dcc_parks_2016.geojson", 566), "authority": "Dublin City Council", "coverage": "Dublin City"},
+        {"name": "SDCC Regional & Local Parks", "file": "sdcc_parks.geojson", "features": _count_geojson(SOURCED_DIR / "sdcc_parks.geojson", 84), "authority": "South Dublin County Council", "coverage": "South Dublin"},
+        {"name": "DLR Main Parks", "file": "dlr_main_parks.geojson", "features": _count_geojson(SOURCED_DIR / "dlr_main_parks.geojson", 15), "authority": "Dún Laoghaire-Rathdown CC", "coverage": "Dún Laoghaire-Rathdown"},
+        {"name": "Fingal Parks & Playgrounds (2023)", "file": "fingal_parks_2023.geojson", "features": _count_geojson(SOURCED_DIR / "fingal_parks_2023.geojson", 52), "authority": "Fingal County Council", "coverage": "Fingal (POIs)"},
+        {"name": "DCC Telecom Underground Ducts", "file": "dcc_telecom_ducts_indicative.geojson", "features": _count_geojson(SOURCED_DIR / "dcc_telecom_ducts_indicative.geojson", 58), "authority": "Dublin City Council", "coverage": "City & Docklands (Indicative)"},
     ]
 
     # Landmark ground-truth comparison (GSI 1m LiDAR / DCC / Fingal / SDCC / DLR surveyed heights)
@@ -3870,8 +3865,11 @@ def serve_index():
             return HTMLResponse(content=f.read())
     raise HTTPException(status_code=404, detail="Index file not found.")
 
-if os.path.exists("frontend"):
-    app.mount("/static", StaticFiles(directory="frontend"), name="static")
-    app.mount("/sourced", StaticFiles(directory=SOURCED_DIR), name="sourced-data")
-    app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
+FRONTEND_DIR = BASE_DIR / "frontend"
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+if SOURCED_DIR.exists():
+    app.mount("/sourced", StaticFiles(directory=str(SOURCED_DIR)), name="sourced-data")
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 

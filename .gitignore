@@ -9,8 +9,11 @@ venv/
 # Environment & IDE
 .env
 .vscode/
+.vercel/
+.pytest_cache/
 .DS_Store
 Thumbs.db
+*.log
 
 # Runtime caches, backups & scratch outputs
 cache/

@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python",
+      "config": {
+        "excludeFiles": "{data/processed/**,data/raw/buildings/**,data/raw/roads/**,data/sourced/**,docs/**,scripts/**,frontend/**}"
+      }
+    },
+    { "src": "frontend/**", "use": "@vercel/static" },
+    { "src": "data/raw/*.geojson", "use": "@vercel/static" },
+    { "src": "data/sourced/*.geojson", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "^/$", "dest": "/frontend/index.html" },
+    { "src": "^/static/(.*)$", "dest": "/frontend/$1" },
+    { "src": "^/sourced/(.*)$", "dest": "/data/sourced/$1" },
+    { "src": "^/api/buildings$", "dest": "/data/raw/dublin_buildings.geojson" },
+    { "src": "^/api/roads$", "dest": "/data/raw/dublin_roads.geojson" },
+    { "src": "^/api/water$", "dest": "/data/raw/dublin_water.geojson" },
+    { "src": "^/api/parks$", "dest": "/data/raw/dublin_parks.geojson" },
+    { "src": "^/api/subsurface$", "dest": "/data/raw/dublin_subsurface.geojson" },
+    { "src": "^/api/utilities$", "dest": "/data/raw/dublin_utilities.geojson" },
+    { "src": "^/api/folios$", "dest": "/data/raw/dublin_cadastral_parcels.geojson" },
+    { "src": "^/api/(.*)$", "dest": "/api/index.py" },
+    { "src": "/(.*)", "dest": "/frontend/$1" }
+  ]
+}
