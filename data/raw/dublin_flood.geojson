@@ -1,0 +1,111 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "flood_zone": "Zone A",
+        "annual_exceedance_probability": "1% AEP (1-in-100 year)",
+        "hazard_type": "Tidal & Fluvial Coastal Surge",
+        "planning_restriction": "Vulnerable development restricted without compensatory water storage",
+        "source": "Office of Public Works (OPW) CFRAM Study",
+        "datum": "OD Malin Head"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2515,
+              53.3488
+            ],
+            [
+              -6.2415,
+              53.3486
+            ],
+            [
+              -6.233,
+              53.3483
+            ],
+            [
+              -6.222,
+              53.348
+            ],
+            [
+              -6.222,
+              53.3468
+            ],
+            [
+              -6.233,
+              53.3465
+            ],
+            [
+              -6.2415,
+              53.3468
+            ],
+            [
+              -6.2515,
+              53.347
+            ],
+            [
+              -6.2515,
+              53.3488
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "flood_zone": "Zone B",
+        "annual_exceedance_probability": "0.1% AEP (1-in-1000 year)",
+        "hazard_type": "Extreme Tidal Inundation",
+        "planning_restriction": "Highly vulnerable development requires detailed flood risk assessment",
+        "source": "Office of Public Works (OPW) CFRAM Study",
+        "datum": "OD Malin Head"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.254,
+              53.3495
+            ],
+            [
+              -6.24,
+              53.3492
+            ],
+            [
+              -6.22,
+              53.3488
+            ],
+            [
+              -6.22,
+              53.345
+            ],
+            [
+              -6.238,
+              53.3455
+            ],
+            [
+              -6.254,
+              53.3462
+            ],
+            [
+              -6.254,
+              53.3495
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_code": "Z5",
+        "zone_name": "City Centre & IFSC Commercial Core",
+        "objective": "To sustain life within the centre of the city through intensive mixed-use development",
+        "plot_ratio_guide": "2.5 - 3.5",
+        "site_coverage_max": "90%",
+        "statutory_framework": "Dublin City Development Plan 2022-2028",
+        "source": "Dublin City Council Planning Department"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.252,
+              53.3515
+            ],
+            [
+              -6.241,
+              53.3512
+            ],
+            [
+              -6.241,
+              53.3484
+            ],
+            [
+              -6.252,
+              53.3486
+            ],
+            [
+              -6.252,
+              53.3515
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_code": "SDZ",
+        "zone_name": "Dublin Docklands Strategic Development Zone",
+        "objective": "Fast-track strategic commercial, financial, and residential high-density urban quarter",
+        "plot_ratio_guide": "3.5 - 5.0",
+        "site_coverage_max": "80%",
+        "statutory_framework": "Government Order S.I. No. 531/2012 / DCC Planning Scheme",
+        "source": "Dublin Docklands Development Authority / DCC"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.241,
+              53.3512
+            ],
+            [
+              -6.222,
+              53.3508
+            ],
+            [
+              -6.222,
+              53.344
+            ],
+            [
+              -6.241,
+              53.3445
+            ],
+            [
+              -6.241,
+              53.3512
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_code": "Z1",
+        "zone_name": "Sustainable Residential Neighbourhoods",
+        "objective": "To protect, provide and improve residential amenities",
+        "plot_ratio_guide": "1.5 - 2.0",
+        "site_coverage_max": "60%",
+        "statutory_framework": "Dublin City Development Plan 2022-2028",
+        "source": "Dublin City Council"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.242,
+              53.3445
+            ],
+            [
+              -6.232,
+              53.344
+            ],
+            [
+              -6.232,
+              53.3385
+            ],
+            [
+              -6.242,
+              53.339
+            ],
+            [
+              -6.242,
+              53.3445
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Environment & IDE
+.env
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Runtime caches, backups & scratch outputs
+cache/
+*.bak
+*.tmp
+carto_dublin.png
+carto_test.png
+dom_dump.html
+
+# Oversized raw Overpass dumps & derived SQLite index (>100 MB GitHub limit)
+# Rebuild osm_buildings.sqlite locally via: python scripts/build_osm_building_index.py
+data/processed/osm_buildings.sqlite
+data/sourced/osm_buildings_dublin_region.geojson
+data/sourced/osm_building_ways_dublin_region.json
+data/sourced/osm_roads_dublin_region.json
+data/sourced/osm_roads_northwest.json

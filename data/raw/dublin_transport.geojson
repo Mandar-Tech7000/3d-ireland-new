@@ -1,0 +1,162 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "line": "Luas Red Line",
+        "operator": "Transdev Ireland / TII",
+        "mode": "light_rail",
+        "voltage": "750V DC",
+        "source": "Transport Infrastructure Ireland (TII)"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -6.258,
+            53.3508
+          ],
+          [
+            -6.253,
+            53.3504
+          ],
+          [
+            -6.249,
+            53.3502
+          ],
+          [
+            -6.2415,
+            53.3498
+          ],
+          [
+            -6.2365,
+            53.3496
+          ],
+          [
+            -6.231,
+            53.3494
+          ],
+          [
+            -6.2284,
+            53.349
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": "LUAS-POINT",
+        "name": "The Point (3Arena)",
+        "line": "Red Line",
+        "accessibility": "Wheelchair Accessible",
+        "zone": "Central Zone",
+        "source": "NTA Open Data"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.2284,
+          53.349
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": "LUAS-SPENCER",
+        "name": "Spencer Dock (CCD)",
+        "line": "Red Line",
+        "accessibility": "Wheelchair Accessible",
+        "zone": "Central Zone",
+        "source": "NTA Open Data"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.2365,
+          53.3496
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": "LUAS-MAYOR",
+        "name": "Mayor Square - NCI",
+        "line": "Red Line",
+        "accessibility": "Wheelchair Accessible",
+        "zone": "Central Zone",
+        "source": "NTA Open Data"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.2415,
+          53.3498
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": "LUAS-GEORGES",
+        "name": "George's Dock (IFSC)",
+        "line": "Red Line",
+        "accessibility": "Wheelchair Accessible",
+        "zone": "Central Zone",
+        "source": "NTA Open Data"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.249,
+          53.3502
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": "LUAS-CONNOLLY",
+        "name": "Connolly Rail Station",
+        "line": "Red Line / DART Interchange",
+        "accessibility": "Wheelchair Accessible",
+        "zone": "Central Zone",
+        "source": "NTA Open Data"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.25,
+          53.3512
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "stop_id": "DART-GCD",
+        "name": "Grand Canal Dock Station",
+        "line": "Iarnr\u00f3d \u00c9ireann / DART",
+        "accessibility": "Wheelchair Accessible",
+        "zone": "Zone 1",
+        "source": "Iarnr\u00f3d \u00c9ireann"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.238,
+          53.339
+        ]
+      }
+    }
+  ]
+}

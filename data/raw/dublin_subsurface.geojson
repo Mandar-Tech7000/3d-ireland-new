@@ -1,0 +1,135 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "SUB-DUB-PORT-TUNNEL-NORTH",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -6.236,
+            53.395
+          ],
+          [
+            -6.238,
+            53.385
+          ],
+          [
+            -6.24,
+            53.375
+          ],
+          [
+            -6.236,
+            53.365
+          ],
+          [
+            -6.228,
+            53.355
+          ],
+          [
+            -6.22,
+            53.35
+          ]
+        ]
+      },
+      "properties": {
+        "id": "TUNNEL-NORTH",
+        "name": "Dublin Port Tunnel (Northbound Bore)",
+        "infrastructure_type": "Subterranean Motorway Tunnel (M50 to Port)",
+        "status": "OPERATIONAL",
+        "depth_range": "-15m to -32m OD Malin",
+        "diameter_m": 11.8,
+        "length_km": 4.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SUB-DUB-PORT-TUNNEL-SOUTH",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -6.237,
+            53.395
+          ],
+          [
+            -6.239,
+            53.385
+          ],
+          [
+            -6.241,
+            53.375
+          ],
+          [
+            -6.237,
+            53.365
+          ],
+          [
+            -6.229,
+            53.355
+          ],
+          [
+            -6.221,
+            53.35
+          ]
+        ]
+      },
+      "properties": {
+        "id": "TUNNEL-SOUTH",
+        "name": "Dublin Port Tunnel (Southbound Bore)",
+        "infrastructure_type": "Subterranean Motorway Tunnel (Port to M50)",
+        "status": "OPERATIONAL",
+        "depth_range": "-15m to -32m OD Malin",
+        "diameter_m": 11.8,
+        "length_km": 4.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SUB-DUB-METROLINK",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -6.258,
+            53.33
+          ],
+          [
+            -6.259,
+            53.338
+          ],
+          [
+            -6.257,
+            53.346
+          ],
+          [
+            -6.26,
+            53.352
+          ],
+          [
+            -6.265,
+            53.362
+          ],
+          [
+            -6.252,
+            53.375
+          ],
+          [
+            -6.248,
+            53.395
+          ]
+        ]
+      },
+      "properties": {
+        "id": "METROLINK-CORRIDOR",
+        "name": "MetroLink Subterranean Rapid Transit Bore",
+        "infrastructure_type": "High-Capacity Underground Metro Tunnel",
+        "status": "STATUTORY_PLANNING_APPROVED",
+        "depth_range": "-18m to -28m OD Malin",
+        "diameter_m": 9.5,
+        "length_km": 9.2
+      }
+    }
+  ]
+}

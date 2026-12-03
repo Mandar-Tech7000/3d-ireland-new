@@ -1,0 +1,1686 @@
+{
+  "type": "FeatureCollection",
+  "name": "Tailte_Eireann_Cadastral_Parcels",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2342900000000006,
+              53.3454475
+            ],
+            [
+              -6.2329099999999995,
+              53.3454475
+            ],
+            [
+              -6.2329099999999995,
+              53.346252500000006
+            ],
+            [
+              -6.2342900000000006,
+              53.346252500000006
+            ],
+            [
+              -6.2342900000000006,
+              53.3454475
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN218491F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-001",
+        "area_sqm": 1461.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23559,
+              53.345347499999995
+            ],
+            [
+              -6.23421,
+              53.345347499999995
+            ],
+            [
+              -6.23421,
+              53.3461525
+            ],
+            [
+              -6.23559,
+              53.3461525
+            ],
+            [
+              -6.23559,
+              53.345347499999995
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN218492F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-002",
+        "area_sqm": 601.2,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2296125,
+              53.3481325
+            ],
+            [
+              -6.2278875,
+              53.3481325
+            ],
+            [
+              -6.2278875,
+              53.3491675
+            ],
+            [
+              -6.2296125,
+              53.3491675
+            ],
+            [
+              -6.2296125,
+              53.3481325
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN229104F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-003",
+        "area_sqm": 1350.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.24032,
+              53.347825
+            ],
+            [
+              -6.23848,
+              53.347825
+            ],
+            [
+              -6.23848,
+              53.348975
+            ],
+            [
+              -6.24032,
+              53.348975
+            ],
+            [
+              -6.24032,
+              53.347825
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN189320F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-004",
+        "area_sqm": 869.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.237327499999999,
+              53.34744
+            ],
+            [
+              -6.2353725,
+              53.34744
+            ],
+            [
+              -6.2353725,
+              53.34836
+            ],
+            [
+              -6.237327499999999,
+              53.34836
+            ],
+            [
+              -6.237327499999999,
+              53.34744
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN205118F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-005",
+        "area_sqm": 777.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.251180000000001,
+              53.34814
+            ],
+            [
+              -6.248419999999999,
+              53.34814
+            ],
+            [
+              -6.248419999999999,
+              53.349059999999994
+            ],
+            [
+              -6.251180000000001,
+              53.349059999999994
+            ],
+            [
+              -6.251180000000001,
+              53.34814
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN000001F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-006",
+        "area_sqm": 703.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23972,
+              53.3395175
+            ],
+            [
+              -6.2378800000000005,
+              53.3395175
+            ],
+            [
+              -6.2378800000000005,
+              53.340782499999996
+            ],
+            [
+              -6.23972,
+              53.340782499999996
+            ],
+            [
+              -6.23972,
+              53.3395175
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN194200F",
+        "county": "Dublin",
+        "routing_key": "D04",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D04-BLD-007",
+        "area_sqm": 1239.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2405125,
+              53.343740000000004
+            ],
+            [
+              -6.2387875,
+              53.343740000000004
+            ],
+            [
+              -6.2387875,
+              53.34466
+            ],
+            [
+              -6.2405125,
+              53.34466
+            ],
+            [
+              -6.2405125,
+              53.343740000000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN176432F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-008",
+        "area_sqm": 647.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.228665,
+              53.3472175
+            ],
+            [
+              -6.226135,
+              53.3472175
+            ],
+            [
+              -6.226135,
+              53.348482499999996
+            ],
+            [
+              -6.228665,
+              53.348482499999996
+            ],
+            [
+              -6.228665,
+              53.3472175
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN149021F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-009",
+        "area_sqm": 518.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2383049999999995,
+              53.3417325
+            ],
+            [
+              -6.236695,
+              53.3417325
+            ],
+            [
+              -6.236695,
+              53.3427675
+            ],
+            [
+              -6.2383049999999995,
+              53.3427675
+            ],
+            [
+              -6.2383049999999995,
+              53.3417325
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN220194F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-010",
+        "area_sqm": 999.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23415,
+              53.3475325
+            ],
+            [
+              -6.2318500000000006,
+              53.3475325
+            ],
+            [
+              -6.2318500000000006,
+              53.3485675
+            ],
+            [
+              -6.23415,
+              53.3485675
+            ],
+            [
+              -6.23415,
+              53.3475325
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN216781F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-011",
+        "area_sqm": 832.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23415,
+              53.3486325
+            ],
+            [
+              -6.2318500000000006,
+              53.3486325
+            ],
+            [
+              -6.2318500000000006,
+              53.3496675
+            ],
+            [
+              -6.23415,
+              53.3496675
+            ],
+            [
+              -6.23415,
+              53.3486325
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN216782F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-012",
+        "area_sqm": 666.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.237935,
+              53.348425
+            ],
+            [
+              -6.2358649999999995,
+              53.348425
+            ],
+            [
+              -6.2358649999999995,
+              53.349575
+            ],
+            [
+              -6.237935,
+              53.349575
+            ],
+            [
+              -6.237935,
+              53.348425
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN224810F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-013",
+        "area_sqm": 777.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.247649999999999,
+              53.348724999999995
+            ],
+            [
+              -6.24535,
+              53.348724999999995
+            ],
+            [
+              -6.24535,
+              53.349875000000004
+            ],
+            [
+              -6.247649999999999,
+              53.349875000000004
+            ],
+            [
+              -6.247649999999999,
+              53.348724999999995
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN143091F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-014",
+        "area_sqm": 536.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.24515,
+              53.348724999999995
+            ],
+            [
+              -6.242850000000001,
+              53.348724999999995
+            ],
+            [
+              -6.242850000000001,
+              53.349875000000004
+            ],
+            [
+              -6.24515,
+              53.349875000000004
+            ],
+            [
+              -6.24515,
+              53.348724999999995
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN143092F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-015",
+        "area_sqm": 610.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.241575,
+              53.34391
+            ],
+            [
+              -6.240425,
+              53.34391
+            ],
+            [
+              -6.240425,
+              53.34529
+            ],
+            [
+              -6.241575,
+              53.34529
+            ],
+            [
+              -6.241575,
+              53.34391
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN188200F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-016",
+        "area_sqm": 573.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2396125,
+              53.34474
+            ],
+            [
+              -6.2378875,
+              53.34474
+            ],
+            [
+              -6.2378875,
+              53.345659999999995
+            ],
+            [
+              -6.2396125,
+              53.345659999999995
+            ],
+            [
+              -6.2396125,
+              53.34474
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN188201F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-017",
+        "area_sqm": 610.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.244135,
+              53.34594
+            ],
+            [
+              -6.242065,
+              53.34594
+            ],
+            [
+              -6.242065,
+              53.34686
+            ],
+            [
+              -6.244135,
+              53.34686
+            ],
+            [
+              -6.244135,
+              53.34594
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN203418F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-018",
+        "area_sqm": 481.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23665,
+              53.344447499999994
+            ],
+            [
+              -6.23435,
+              53.344447499999994
+            ],
+            [
+              -6.23435,
+              53.3452525
+            ],
+            [
+              -6.23665,
+              53.3452525
+            ],
+            [
+              -6.23665,
+              53.344447499999994
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN169201F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-019",
+        "area_sqm": 471.8,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2429725,
+              53.3476325
+            ],
+            [
+              -6.2403275,
+              53.3476325
+            ],
+            [
+              -6.2403275,
+              53.3486675
+            ],
+            [
+              -6.2429725,
+              53.3486675
+            ],
+            [
+              -6.2429725,
+              53.3476325
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN158290F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-020",
+        "area_sqm": 444.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2421275,
+              53.35011
+            ],
+            [
+              -6.240172500000001,
+              53.35011
+            ],
+            [
+              -6.240172500000001,
+              53.35149
+            ],
+            [
+              -6.2421275,
+              53.35149
+            ],
+            [
+              -6.2421275,
+              53.35011
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN162457F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-021",
+        "area_sqm": 314.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2421275,
+              53.351710000000004
+            ],
+            [
+              -6.240172500000001,
+              53.351710000000004
+            ],
+            [
+              -6.240172500000001,
+              53.35309
+            ],
+            [
+              -6.2421275,
+              53.35309
+            ],
+            [
+              -6.2421275,
+              53.351710000000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN162574F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-022",
+        "area_sqm": 503.2,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.239927499999999,
+              53.35011
+            ],
+            [
+              -6.237972500000001,
+              53.35011
+            ],
+            [
+              -6.237972500000001,
+              53.35149
+            ],
+            [
+              -6.239927499999999,
+              53.35149
+            ],
+            [
+              -6.239927499999999,
+              53.35011
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN162691F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-023",
+        "area_sqm": 377.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.239927499999999,
+              53.351710000000004
+            ],
+            [
+              -6.237972500000001,
+              53.351710000000004
+            ],
+            [
+              -6.237972500000001,
+              53.35309
+            ],
+            [
+              -6.239927499999999,
+              53.35309
+            ],
+            [
+              -6.239927499999999,
+              53.351710000000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN162808F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-024",
+        "area_sqm": 314.5,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.237727499999999,
+              53.35011
+            ],
+            [
+              -6.2357725,
+              53.35011
+            ],
+            [
+              -6.2357725,
+              53.35149
+            ],
+            [
+              -6.237727499999999,
+              53.35149
+            ],
+            [
+              -6.237727499999999,
+              53.35011
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN162925F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-025",
+        "area_sqm": 440.3,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.237727499999999,
+              53.351710000000004
+            ],
+            [
+              -6.2357725,
+              53.351710000000004
+            ],
+            [
+              -6.2357725,
+              53.35309
+            ],
+            [
+              -6.237727499999999,
+              53.35309
+            ],
+            [
+              -6.237727499999999,
+              53.351710000000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN163042F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-026",
+        "area_sqm": 377.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2355275,
+              53.35011
+            ],
+            [
+              -6.233572500000001,
+              53.35011
+            ],
+            [
+              -6.233572500000001,
+              53.35149
+            ],
+            [
+              -6.2355275,
+              53.35149
+            ],
+            [
+              -6.2355275,
+              53.35011
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN163159F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-027",
+        "area_sqm": 503.2,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2355275,
+              53.351710000000004
+            ],
+            [
+              -6.233572500000001,
+              53.351710000000004
+            ],
+            [
+              -6.233572500000001,
+              53.35309
+            ],
+            [
+              -6.2355275,
+              53.35309
+            ],
+            [
+              -6.2355275,
+              53.351710000000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN163276F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-028",
+        "area_sqm": 440.3,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2431275,
+              53.341425
+            ],
+            [
+              -6.241172500000001,
+              53.341425
+            ],
+            [
+              -6.241172500000001,
+              53.342575000000004
+            ],
+            [
+              -6.2431275,
+              53.342575000000004
+            ],
+            [
+              -6.2431275,
+              53.341425
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN178567F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-029",
+        "area_sqm": 266.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2431275,
+              53.342825
+            ],
+            [
+              -6.241172500000001,
+              53.342825
+            ],
+            [
+              -6.241172500000001,
+              53.343975
+            ],
+            [
+              -6.2431275,
+              53.343975
+            ],
+            [
+              -6.2431275,
+              53.342825
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN178690F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-030",
+        "area_sqm": 333.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2409275,
+              53.341425
+            ],
+            [
+              -6.238972500000001,
+              53.341425
+            ],
+            [
+              -6.238972500000001,
+              53.342575000000004
+            ],
+            [
+              -6.2409275,
+              53.342575000000004
+            ],
+            [
+              -6.2409275,
+              53.341425
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN178813F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-031",
+        "area_sqm": 399.6,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2409275,
+              53.342825
+            ],
+            [
+              -6.238972500000001,
+              53.342825
+            ],
+            [
+              -6.238972500000001,
+              53.343975
+            ],
+            [
+              -6.2409275,
+              53.343975
+            ],
+            [
+              -6.2409275,
+              53.342825
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN178936F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-032",
+        "area_sqm": 466.2,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2387274999999995,
+              53.341425
+            ],
+            [
+              -6.236772500000001,
+              53.341425
+            ],
+            [
+              -6.236772500000001,
+              53.342575000000004
+            ],
+            [
+              -6.2387274999999995,
+              53.342575000000004
+            ],
+            [
+              -6.2387274999999995,
+              53.341425
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN179059F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-033",
+        "area_sqm": 532.8,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2387274999999995,
+              53.342825
+            ],
+            [
+              -6.236772500000001,
+              53.342825
+            ],
+            [
+              -6.236772500000001,
+              53.343975
+            ],
+            [
+              -6.2387274999999995,
+              53.343975
+            ],
+            [
+              -6.2387274999999995,
+              53.342825
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN179182F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-034",
+        "area_sqm": 266.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2365275,
+              53.341425
+            ],
+            [
+              -6.234572500000001,
+              53.341425
+            ],
+            [
+              -6.234572500000001,
+              53.342575000000004
+            ],
+            [
+              -6.2365275,
+              53.342575000000004
+            ],
+            [
+              -6.2365275,
+              53.341425
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN179305F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-035",
+        "area_sqm": 333.0,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.2365275,
+              53.342825
+            ],
+            [
+              -6.234572500000001,
+              53.342825
+            ],
+            [
+              -6.234572500000001,
+              53.343975
+            ],
+            [
+              -6.2365275,
+              53.343975
+            ],
+            [
+              -6.2365275,
+              53.342825
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN179428F",
+        "county": "Dublin",
+        "routing_key": "D02",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D02-BLD-036",
+        "area_sqm": 399.6,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23112,
+              53.349917500000004
+            ],
+            [
+              -6.22928,
+              53.349917500000004
+            ],
+            [
+              -6.22928,
+              53.3511825
+            ],
+            [
+              -6.23112,
+              53.3511825
+            ],
+            [
+              -6.23112,
+              53.349917500000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN195254F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-037",
+        "area_sqm": 366.3,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.23112,
+              53.351417500000004
+            ],
+            [
+              -6.22928,
+              53.351417500000004
+            ],
+            [
+              -6.22928,
+              53.3526825
+            ],
+            [
+              -6.23112,
+              53.3526825
+            ],
+            [
+              -6.23112,
+              53.351417500000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN195396F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-038",
+        "area_sqm": 427.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.22912,
+              53.349917500000004
+            ],
+            [
+              -6.22728,
+              53.349917500000004
+            ],
+            [
+              -6.22728,
+              53.3511825
+            ],
+            [
+              -6.22912,
+              53.3511825
+            ],
+            [
+              -6.22912,
+              53.349917500000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN195538F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-039",
+        "area_sqm": 427.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.22912,
+              53.351417500000004
+            ],
+            [
+              -6.22728,
+              53.351417500000004
+            ],
+            [
+              -6.22728,
+              53.3526825
+            ],
+            [
+              -6.22912,
+              53.3526825
+            ],
+            [
+              -6.22912,
+              53.351417500000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN195680F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-040",
+        "area_sqm": 488.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.22712,
+              53.349917500000004
+            ],
+            [
+              -6.225280000000001,
+              53.349917500000004
+            ],
+            [
+              -6.225280000000001,
+              53.3511825
+            ],
+            [
+              -6.22712,
+              53.3511825
+            ],
+            [
+              -6.22712,
+              53.349917500000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN195822F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-041",
+        "area_sqm": 488.4,
+        "valuation_status": "CURRENT"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -6.22712,
+              53.351417500000004
+            ],
+            [
+              -6.225280000000001,
+              53.351417500000004
+            ],
+            [
+              -6.225280000000001,
+              53.3526825
+            ],
+            [
+              -6.22712,
+              53.3526825
+            ],
+            [
+              -6.22712,
+              53.351417500000004
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "folio_id": "DN195964F",
+        "county": "Dublin",
+        "routing_key": "D01",
+        "tenure": "Freehold",
+        "registry": "Tailte \u00c9ireann Land Registry",
+        "associated_building_id": "IE-D01-BLD-042",
+        "area_sqm": 366.3,
+        "valuation_status": "CURRENT"
+      }
+    }
+  ]
+}
