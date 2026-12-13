@@ -3865,16 +3865,21 @@ def download_practicum_approval_form():
         )
     raise HTTPException(status_code=404, detail="Practicum approval form document not found.")
 
+def _zip_response(filename: str):
+    zip_path = DOCS_DIR / filename
+    if zip_path.exists():
+        return FileResponse(str(zip_path), media_type="application/zip", filename=filename)
+    raise HTTPException(status_code=404, detail=f"Archive '{filename}' not found.")
+
+
 @app.get("/api/download/dataset")
 def download_dataset_zip():
-    zip_path = DOCS_DIR / "dublin_cadastre_datasets.zip"
-    if zip_path.exists():
-        return FileResponse(
-            str(zip_path),
-            media_type="application/zip",
-            filename="dublin_cadastre_datasets.zip"
-        )
-    raise HTTPException(status_code=404, detail="Dublin cadastre dataset bundle not found.")
+    return _zip_response("dublin_cadastre_datasets.zip")
+
+
+@app.get("/api/download/complete-bundle")
+def download_complete_bundle_zip():
+    return _zip_response("Dublin_3D_Cadastre_Complete_Submission.zip")
 
 INDEX_FILE = BASE_DIR / "frontend" / "index.html"
 
