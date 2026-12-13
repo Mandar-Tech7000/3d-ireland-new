@@ -7,10 +7,14 @@ __pycache__
 cache
 docs
 scripts
-data/processed
+data/processed/osm_buildings.sqlite
+data/processed/dublin_cadastre.db
+data/processed/buildings
+data/processed/roads
 data/raw/buildings
 data/raw/roads
 data/sourced/osm_*
+data/sourced/gsi_lidar
 data/sourced/README.md
 carto_dublin.png
 carto_test.png

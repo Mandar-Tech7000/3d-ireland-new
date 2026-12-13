@@ -30,3 +30,4 @@ data/sourced/osm_buildings_dublin_region.geojson
 data/sourced/osm_building_ways_dublin_region.json
 data/sourced/osm_roads_dublin_region.json
 data/sourced/osm_roads_northwest.json
+data/sourced/gsi_lidar/

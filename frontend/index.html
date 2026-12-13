@@ -4902,12 +4902,24 @@
                                                         </span>
                                                     </div>
                                                 </div>
+                                                {comparisonData.accuracy_metrics.gsi_lidar_validation && comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation && (
+                                                    <div style={{ background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(56, 189, 248, 0.25)', borderRadius: 6, padding: '8px 12px', marginBottom: 10, fontSize: 11, color: '#cbd5e1', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
+                                                        <strong style={{ color: '#38bdf8' }}>
+                                                            Empirical GSI LiDAR (DSM - DTM) Audit ({comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation.validated_buildings_count.toLocaleString()} Buildings):
+                                                        </strong>
+                                                        <span>Median Abs Err: <strong style={{ color: '#6ee7b7' }}>{comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation.model_median_ae_m}m</strong></span>
+                                                        <span>Model MAE: <strong style={{ color: '#6ee7b7' }}>{comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation.model_mae_m}m</strong> (vs. untagged OSM {comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation.untagged_osm_default_mae_m}m)</span>
+                                                        <span>RMSE: <strong style={{ color: '#e2e8f0' }}>{comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation.model_rmse_m}m</strong></span>
+                                                        <span>Within &plusmn;3.0m (1 storey): <strong style={{ color: '#6ee7b7' }}>{comparisonData.accuracy_metrics.gsi_lidar_validation.opw_2m_ndsm_validation.model_within_3m_pct}%</strong></span>
+                                                    </div>
+                                                )}
                                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
                                                     <thead>
                                                         <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', textAlign: 'left' }}>
                                                             <th style={{ padding: '5px 8px' }}>Landmark</th>
                                                             <th style={{ padding: '5px 8px' }}>District</th>
                                                             <th style={{ padding: '5px 8px' }}>Survey True Ht</th>
+                                                            <th style={{ padding: '5px 8px' }}>GSI LiDAR (DSM-DTM)</th>
                                                             <th style={{ padding: '5px 8px' }}>Raw OSM Ht</th>
                                                             <th style={{ padding: '5px 8px' }}>Our Model Ht</th>
                                                             <th style={{ padding: '5px 8px' }}>Model Error</th>
@@ -4919,6 +4931,7 @@
                                                                 <td style={{ padding: '6px 8px', fontWeight: 600, color: '#f8fafc' }}>{bm.name}</td>
                                                                 <td style={{ padding: '6px 8px', color: '#94a3b8' }}>{bm.district}</td>
                                                                 <td style={{ padding: '6px 8px', color: '#e2e8f0' }}>{bm.true_height_m}m</td>
+                                                                <td style={{ padding: '6px 8px', color: '#38bdf8', fontWeight: 600 }}>{bm.lidar_measured_m != null ? `${bm.lidar_measured_m}m` : 'Outside tile'}</td>
                                                                 <td style={{ padding: '6px 8px', color: '#fca5a5' }}>{bm.raw_osm_height_m}m (err {bm.raw_error_m}m)</td>
                                                                 <td style={{ padding: '6px 8px', color: '#6ee7b7', fontWeight: 700 }}>{bm.model_height_m}m</td>
                                                                 <td style={{ padding: '6px 8px', color: bm.model_error_m === 0 ? '#34d399' : '#fbbf24', fontWeight: 700 }}>{bm.model_error_m}m</td>

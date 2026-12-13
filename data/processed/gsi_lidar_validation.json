@@ -1,0 +1,237 @@
+{
+  "generated_at_utc": "2026-12-13T08:52:43.289050+00:00",
+  "crs": "EPSG:2157 (ITM) | Ordnance Datum Malin Head",
+  "sources": [
+    {
+      "name": "GSI / OPW NASC 2m DSM & DTM LiDAR",
+      "tiles_downloaded": [
+        "OPW_3083",
+        "OPW_3124",
+        "OPW_3206",
+        "OPW_3229",
+        "OPW_3233",
+        "OPW_3234",
+        "OPW_3237",
+        "OPW_3335"
+      ],
+      "resolution_m": 2.0,
+      "licence": "CC BY 4.0 (Geological Survey Ireland & OPW)",
+      "service_url": "https://gsi.geodata.gov.ie/server/rest/services/Lidar/IE_GSI_LiDAR_Coverage_OPW_NASC_IE26_ITM/FeatureServer"
+    },
+    {
+      "name": "GSI / NYU Central Dublin 1m DSM LiDAR",
+      "tiles_downloaded": [
+        "NYU_30795",
+        "NYU_30796",
+        "NYU_31019",
+        "NYU_31020"
+      ],
+      "resolution_m": 1.0,
+      "rms_error": "+/- 30mm",
+      "capture_date": "26 March 2015",
+      "licence": "CC BY 4.0 (GSI / NYU)",
+      "service_url": "https://gsi.geodata.gov.ie/server/rest/services/Lidar/IE_GSI_LiDAR_Coverage_NYU_Dublin_IE26_ITM/FeatureServer"
+    }
+  ],
+  "opw_2m_ndsm_validation": {
+    "validated_buildings_count": 14339,
+    "authority_breakdown": {
+      "Fingal County Council": 2430,
+      "Dublin City Council": 10283,
+      "South Dublin County Council": 1613,
+      "D\u00fan Laoghaire-Rathdown County Council": 13
+    },
+    "model_mae_m": 2.65,
+    "model_median_ae_m": 1.37,
+    "model_rmse_m": 4.36,
+    "model_within_3m_count": 9955,
+    "model_within_3m_pct": 69.4,
+    "untagged_osm_default_mae_m": 3.47,
+    "untagged_osm_default_rmse_m": 4.81,
+    "untagged_osm_within_3m_pct": 61.1
+  },
+  "nyu_1m_central_dublin_validation": {
+    "validated_buildings_count": 4045,
+    "model_mae_m": 3.73,
+    "model_median_ae_m": 2.43,
+    "model_rmse_m": 5.53,
+    "model_within_3m_count": 2281,
+    "model_within_3m_pct": 56.4
+  },
+  "landmark_checks": [
+    {
+      "osm_id": "48894062",
+      "name": "Google Ireland European HQ (Google Docks)",
+      "model_height_m": 67.0,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3234",
+        "dtm_ground_od_malin_m": 3.36,
+        "opw_p85_m": 49.05,
+        "opw_p90_m": 53.56,
+        "opw_max_m": 63.18
+      },
+      "nyu_1m_lidar": {
+        "nyu_1m_p90_m": 63.2,
+        "nyu_1m_max_m": 64.12
+      }
+    },
+    {
+      "osm_id": "42266091",
+      "name": "Liberty Hall",
+      "model_height_m": 59.4,
+      "footprint_source": "OSM Polygon",
+      "opw_lidar": {
+        "tile": "OPW_3233",
+        "dtm_ground_od_malin_m": 3.22,
+        "opw_p85_m": 58.3,
+        "opw_p90_m": 59.36,
+        "opw_max_m": 60.13
+      },
+      "nyu_1m_lidar": {
+        "nyu_1m_p90_m": 54.51,
+        "nyu_1m_max_m": 60.1
+      }
+    },
+    {
+      "osm_id": "60270053",
+      "name": "Convention Centre Dublin (CCD)",
+      "model_height_m": 55.0,
+      "footprint_source": "OSM Polygon",
+      "opw_lidar": {
+        "tile": "OPW_3233",
+        "dtm_ground_od_malin_m": 3.98,
+        "opw_p85_m": 48.65,
+        "opw_p90_m": 49.5,
+        "opw_max_m": 51.64
+      },
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "42918273",
+      "name": "Aviva Stadium (Lansdowne Road)",
+      "model_height_m": 48.0,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3234",
+        "dtm_ground_od_malin_m": 2.62,
+        "opw_p85_m": 42.32,
+        "opw_p90_m": 43.09,
+        "opw_max_m": 45.63
+      },
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "99000102",
+      "name": "Croke Park Stadium",
+      "model_height_m": 44.0,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3233",
+        "dtm_ground_od_malin_m": 4.56,
+        "opw_p85_m": 34.79,
+        "opw_p90_m": 34.97,
+        "opw_max_m": 35.83
+      },
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "13871512",
+      "name": "The Four Courts",
+      "model_height_m": 42.0,
+      "footprint_source": "OSM Polygon",
+      "opw_lidar": {
+        "tile": "OPW_3206",
+        "dtm_ground_od_malin_m": 4.19,
+        "opw_p85_m": 17.16,
+        "opw_p90_m": 17.58,
+        "opw_max_m": 38.95
+      },
+      "nyu_1m_lidar": {
+        "nyu_1m_p90_m": 18.21,
+        "nyu_1m_max_m": 39.14
+      }
+    },
+    {
+      "osm_id": "99000013",
+      "name": "Custom House Dublin",
+      "model_height_m": 38.0,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3233",
+        "dtm_ground_od_malin_m": 0.98,
+        "opw_p85_m": 16.96,
+        "opw_p90_m": 17.09,
+        "opw_max_m": 31.95
+      },
+      "nyu_1m_lidar": {
+        "nyu_1m_p90_m": 17.16,
+        "nyu_1m_max_m": 37.9
+      }
+    },
+    {
+      "osm_id": "23722561",
+      "name": "3Arena Dublin",
+      "model_height_m": 28.0,
+      "footprint_source": "OSM Polygon",
+      "opw_lidar": {
+        "tile": "OPW_3233",
+        "dtm_ground_od_malin_m": 4.02,
+        "opw_p85_m": 27.22,
+        "opw_p90_m": 27.35,
+        "opw_max_m": 27.62
+      },
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "99000101",
+      "name": "Dublin Airport Terminal 2",
+      "model_height_m": 26.0,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": null,
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "99000106",
+      "name": "D\u00fan Laoghaire dlr LexIcon",
+      "model_height_m": 24.5,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3335",
+        "dtm_ground_od_malin_m": 14.33,
+        "opw_p85_m": 15.45,
+        "opw_p90_m": 15.67,
+        "opw_max_m": 18.68
+      },
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "99000104",
+      "name": "The Square Tallaght",
+      "model_height_m": 22.0,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3124",
+        "dtm_ground_od_malin_m": 95.29,
+        "opw_p85_m": 17.14,
+        "opw_p90_m": 17.64,
+        "opw_max_m": 28.96
+      },
+      "nyu_1m_lidar": null
+    },
+    {
+      "osm_id": "99000103",
+      "name": "Blanchardstown Centre",
+      "model_height_m": 16.5,
+      "footprint_source": "Curated Landmark Extent",
+      "opw_lidar": {
+        "tile": "OPW_3083",
+        "dtm_ground_od_malin_m": 63.21,
+        "opw_p85_m": 12.54,
+        "opw_p90_m": 13.99,
+        "opw_max_m": 19.89
+      },
+      "nyu_1m_lidar": null
+    }
+  ]
+}

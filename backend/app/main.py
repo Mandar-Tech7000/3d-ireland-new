@@ -3716,7 +3716,21 @@ def get_dataset_comparison():
         {"name": "DLR Main Parks", "file": "dlr_main_parks.geojson", "features": _count_geojson(SOURCED_DIR / "dlr_main_parks.geojson", 15), "authority": "Dún Laoghaire-Rathdown CC", "coverage": "Dún Laoghaire-Rathdown"},
         {"name": "Fingal Parks & Playgrounds (2023)", "file": "fingal_parks_2023.geojson", "features": _count_geojson(SOURCED_DIR / "fingal_parks_2023.geojson", 52), "authority": "Fingal County Council", "coverage": "Fingal (POIs)"},
         {"name": "DCC Telecom Underground Ducts", "file": "dcc_telecom_ducts_indicative.geojson", "features": _count_geojson(SOURCED_DIR / "dcc_telecom_ducts_indicative.geojson", 58), "authority": "Dublin City Council", "coverage": "City & Docklands (Indicative)"},
+        {"name": "GSI / OPW NASC 2m DSM+DTM LiDAR", "file": "OPW_NASC (8 tiles)", "features": 8, "authority": "Geological Survey Ireland & OPW (CC BY 4.0)", "coverage": "North, South, Central & Coastal Dublin"},
+        {"name": "GSI / NYU 1m Central Dublin DSM LiDAR", "file": "NYU_30795..31020 (4 tiles)", "features": 4, "authority": "Geological Survey Ireland & NYU (CC BY 4.0)", "coverage": "Dublin City Centre (±30mm RMS)"},
     ]
+
+    gsi_lidar_path = BASE_DIR / "data" / "processed" / "gsi_lidar_validation.json"
+    gsi_lidar_report = None
+    lidar_by_oid = {}
+    if gsi_lidar_path.exists():
+        try:
+            with open(gsi_lidar_path, "r", encoding="utf-8") as lf:
+                gsi_lidar_report = json.load(lf)
+            for item in gsi_lidar_report.get("landmark_checks", []):
+                lidar_by_oid[str(item.get("osm_id"))] = item
+        except Exception:
+            gsi_lidar_report = None
 
     # Landmark ground-truth comparison (GSI 1m LiDAR / DCC / Fingal / SDCC / DLR surveyed heights)
     benchmarks = [
@@ -3744,9 +3758,14 @@ def get_dataset_comparison():
         mod_err = abs(model_h - bm["true_height_m"])
         raw_errs.append(raw_err)
         model_errs.append(mod_err)
+        l_rec = lidar_by_oid.get(str(bm["osm_id"]), {})
+        opw_info = l_rec.get("opw_lidar") or {}
+        nyu_info = l_rec.get("nyu_1m_lidar") or {}
+        lidar_h = nyu_info.get("nyu_1m_max_m") or opw_info.get("opw_p90_m")
         landmark_rows.append({
             **bm,
             "model_height_m": round(model_h, 1),
+            "lidar_measured_m": lidar_h,
             "raw_error_m": round(raw_err, 2),
             "model_error_m": round(mod_err, 2),
         })
@@ -3813,6 +3832,7 @@ def get_dataset_comparison():
             "model_mae_m": model_mae,
             "model_rmse_m": model_rmse,
             "landmark_benchmarks": landmark_rows,
+            "gsi_lidar_validation": gsi_lidar_report,
         },
         "authority_breakdown": m.get("authority_counts", {}),
         "district_breakdown": m.get("district_counts", {}),
