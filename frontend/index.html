@@ -324,21 +324,64 @@
             };
         }
 
-        function calculatePolygonAreaSqM(ring) {
-            if (!ring || ring.length < 3) return 145;
-            const latRad = 53.3498 * Math.PI / 180;
-            const mPerDegLat = 111132.92 - 559.82 * Math.cos(2 * latRad);
-            const mPerDegLon = 111412.84 * Math.cos(latRad);
-            let area = 0;
-            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-                const xi = ring[i][0] * mPerDegLon;
-                const yi = ring[i][1] * mPerDegLat;
-                const xj = ring[j][0] * mPerDegLon;
-                const yj = ring[j][1] * mPerDegLat;
-                area += (xj * yi) - (xi * yj);
+        function isPointInPolygonWithHoles(pt, coords) {
+            if (!coords || !coords[0] || !isPointInRing(pt, coords[0])) return false;
+            for (let i = 1; i < coords.length; i++) {
+                if (coords[i] && isPointInRing(pt, coords[i])) return false;
             }
-            const res = Math.abs(area) / 2;
-            return res > 10 ? Math.round(res) : 145;
+            return true;
+        }
+
+        function getPolygonLookupPoint(geometry, clickLngLat) {
+            const pt = [
+                typeof clickLngLat?.lng === 'number' ? clickLngLat.lng : (Array.isArray(clickLngLat) ? clickLngLat[0] : -6.2603),
+                typeof clickLngLat?.lat === 'number' ? clickLngLat.lat : (Array.isArray(clickLngLat) ? clickLngLat[1] : 53.3498)
+            ];
+            if (!geometry || !geometry.coordinates) return pt;
+            const coords = geometry.type === 'Polygon'
+                ? geometry.coordinates
+                : (geometry.type === 'MultiPolygon' ? geometry.coordinates[0] : null);
+            if (!coords || !coords[0] || coords[0].length < 3) return pt;
+            if (isPointInPolygonWithHoles(pt, coords)) return pt;
+
+            const outer = coords[0];
+            let cx = 0, cy = 0;
+            outer.forEach(v => { cx += v[0]; cy += v[1]; });
+            cx /= outer.length; cy /= outer.length;
+            if (isPointInPolygonWithHoles([cx, cy], coords)) return [cx, cy];
+
+            for (let i = 0; i < outer.length - 1; i++) {
+                const v0 = outer[i], v1 = outer[i + 1];
+                const midX = (v0[0] + v1[0]) * 0.5, midY = (v0[1] + v1[1]) * 0.5;
+                for (const frac of [0.15, 0.35, 0.6]) {
+                    const cand = [midX + (cx - midX) * frac, midY + (cy - midY) * frac];
+                    if (isPointInPolygonWithHoles(cand, coords)) return cand;
+                }
+            }
+            return [cx, cy];
+        }
+
+        function calculatePolygonAreaSqM(ring, holes) {
+            const ringArea = (r) => {
+                if (!r || r.length < 3) return 0;
+                const latRad = 53.3498 * Math.PI / 180;
+                const mPerDegLat = 111132.92 - 559.82 * Math.cos(2 * latRad);
+                const mPerDegLon = 111412.84 * Math.cos(latRad);
+                let area = 0;
+                for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+                    const xi = r[i][0] * mPerDegLon;
+                    const yi = r[i][1] * mPerDegLat;
+                    const xj = r[j][0] * mPerDegLon;
+                    const yj = r[j][1] * mPerDegLat;
+                    area += (xj * yi) - (xi * yj);
+                }
+                return Math.abs(area) / 2;
+            };
+            let net = ringArea(ring);
+            if (Array.isArray(holes)) {
+                for (const h of holes) net -= ringArea(h);
+            }
+            return net > 10 ? Math.round(net) : 145;
         }
 
         class ArchitecturalDigitalTwinRenderer {
@@ -610,11 +653,14 @@
                     : (cadastre && cadastre.geometry ? cadastre.geometry : null);
 
                 let ring = [];
+                let holeRings = [];
                 if (geom) {
                     if (geom.type === 'Polygon' && geom.coordinates && geom.coordinates[0]) {
                         ring = geom.coordinates[0];
+                        holeRings = geom.coordinates.slice(1);
                     } else if (geom.type === 'MultiPolygon' && geom.coordinates && geom.coordinates[0] && geom.coordinates[0][0]) {
                         ring = geom.coordinates[0][0];
+                        holeRings = geom.coordinates[0].slice(1);
                     }
                 }
                 // Synthesize clean architectural footprint if missing or invalid
@@ -652,6 +698,15 @@
 
                 const centeredPoints = shapePoints.map(pt => new THREE.Vector2(pt.x - center.x, pt.y - center.y));
                 const centeredShape = new THREE.Shape(centeredPoints);
+                holeRings.forEach(hr => {
+                    if (hr && hr.length >= 3) {
+                        const hp = hr.map(pt => new THREE.Vector2(
+                            (pt[0] - avgLon) * SCALE_M * cosLat - center.x,
+                            -(pt[1] - avgLat) * SCALE_M - center.y
+                        ));
+                        centeredShape.holes.push(new THREE.Path(hp));
+                    }
+                });
 
                 this.buildingGroup = new THREE.Group();
                 this.scene.add(this.buildingGroup);
@@ -2238,7 +2293,14 @@
                 if (workspaceEl) workspaceEl.style.display = 'flex';
 
                 try {
-                    const res = await fetch(`/api/building/${encodeURIComponent(spId)}/cadastre`);
+                    let res = await fetch('/api/building/cadastre', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ properties: props, geometry: bldFeat.geometry || {} })
+                    });
+                    if (!res.ok) {
+                        res = await fetch(`/api/building/${encodeURIComponent(spId)}/cadastre`);
+                    }
                     if (!res.ok) throw new Error(`Cadastre API returned status ${res.status}`);
                     const cad = await res.json();
                     setCadastre(cad);
@@ -3026,9 +3088,9 @@
                             source: 'selected-building-highlight-src',
                             paint: {
                                 'fill-extrusion-color': '#00f0ff',
-                                'fill-extrusion-height': ['+', ['coalesce', ['to-number', ['get', 'render_height_m']], ['to-number', ['get', 'height_m']], ['to-number', ['get', 'render_height']], 8.5], 0.6],
+                                'fill-extrusion-height': ['+', ['coalesce', ['to-number', ['get', 'render_height_m']], ['to-number', ['get', 'height_m']], ['to-number', ['get', 'render_height']], 8.5], 1.2],
                                 'fill-extrusion-base': 0,
-                                'fill-extrusion-opacity': 0.32
+                                'fill-extrusion-opacity': 0.72
                             }
                         });
                     }
@@ -3039,7 +3101,7 @@
                             source: 'selected-building-highlight-src',
                             paint: {
                                 'line-color': '#00f0ff',
-                                'line-width': 3.5,
+                                'line-width': 4.5,
                                 'line-opacity': 1.0
                             }
                         });
@@ -3057,6 +3119,12 @@
                             }
                             return;
                         }
+
+                        // Ensure highlight layers stay rendered directly above all building layers
+                        try {
+                            if (map.getLayer('selected-building-highlight-3d')) map.moveLayer('selected-building-highlight-3d');
+                            if (map.getLayer('selected-building-highlight-outline')) map.moveLayer('selected-building-highlight-outline');
+                        } catch (err) {}
 
                         // High-precision single building polygon isolation
                         let geom = feat.geometry;
@@ -3096,23 +3164,23 @@
                         }
                     };
 
-                    map.on('click', 'osm-buildings-3d', async (e) => {
-                        if (window.isUndergroundModeActive) return;
-                        if (window._utilityJustClicked && (Date.now() - window._utilityJustClicked < 600)) return;
-                        if (!e.features || !e.features.length) return; // STRICT LOCK: No building selection in underground mode!
-                        if (map.queryRenderedFeatures(e.point, { layers: ['buildings-3d'] }).length) return;
+                    const handleOsmTileBuildingSelect = async (tileFeature, clickLngLat) => {
                         window._lastBuildingClickTime = Date.now();
                         const clickSeq = (window._activeBuildingClickSeq = (window._activeBuildingClickSeq || 0) + 1);
-                        const tileFeature = e.features[0];
                         const properties = tileFeature.properties || {};
                         const osmId = Number(properties.osm_id ?? tileFeature.id);
-                        const coordLng = Number(e.lngLat.lng.toFixed(6));
-                        const coordLat = Number(e.lngLat.lat.toFixed(6));
+                        const isolatedGeom = isolateSingleBuildingPolygon(tileFeature.geometry, clickLngLat);
+                        const [lookupLng, lookupLat] = getPolygonLookupPoint(isolatedGeom, clickLngLat);
+                        const coordLng = Number(lookupLng.toFixed(6));
+                        const coordLat = Number(lookupLat.toFixed(6));
                         const coordSpatialId = `osm-${coordLng}-${coordLat}`;
                         const renderH = Number(properties.render_height) || 8.5;
-
-                        // Isolate single clicked building polygon ring if MultiPolygon
-                        const isolatedGeom = isolateSingleBuildingPolygon(tileFeature.geometry, e.lngLat);
+                        const tileArea = isolatedGeom && isolatedGeom.coordinates
+                            ? calculatePolygonAreaSqM(
+                                isolatedGeom.type === 'Polygon' ? isolatedGeom.coordinates[0] : isolatedGeom.coordinates[0]?.[0],
+                                isolatedGeom.type === 'Polygon' ? isolatedGeom.coordinates.slice(1) : isolatedGeom.coordinates[0]?.slice(1)
+                              )
+                            : 145;
 
                         const fallbackFeature = {
                             ...tileFeature,
@@ -3122,44 +3190,38 @@
                                 spatial_id: coordSpatialId,
                                 render_height_m: renderH,
                                 height_m: renderH,
+                                footprint_area_sqm: tileArea,
                                 centroid_lon: coordLng,
                                 centroid_lat: coordLat
                             },
                             geometry: isolatedGeom
                         };
 
-                        // 1. Instant Single Building Highlight & Overview Card (coordinate-bound, never untrusted tile ID)
                         if (window.highlightBuildingOnMap) {
-                            window.highlightBuildingOnMap(fallbackFeature, e.lngLat);
+                            window.highlightBuildingOnMap(fallbackFeature, { lng: coordLng, lat: coordLat });
                         }
                         if (window.appBridge && window.appBridge.selectBuildingOverview) {
                             window.appBridge.selectBuildingOverview(fallbackFeature);
                         }
 
-                        // 2. Always resolve by exact clicked (lon, lat) coordinates first so grouped OpenMapTiles IDs never collide
                         try {
                             let response = null;
+                            const idParam = (Number.isSafeInteger(osmId) && osmId > 0) ? `&tile_osm_id=${osmId}` : '';
                             try {
-                                response = await fetch(`/api/osm/building-at-point?lon=${coordLng}&lat=${coordLat}&render_height=${renderH}`);
+                                response = await fetch(`/api/osm/building-at-point?lon=${coordLng}&lat=${coordLat}&render_height=${renderH}${idParam}`);
                                 if (!response.ok) response = null;
                             } catch (err) {
                                 response = null;
-                            }
-                            if (!response && Number.isSafeInteger(osmId) && osmId > 0) {
-                                try {
-                                    response = await fetch(`/api/osm/building/${osmId}?lon=${coordLng}&lat=${coordLat}`);
-                                    if (!response.ok) response = null;
-                                } catch (err) {
-                                    response = null;
-                                }
                             }
                             if (window.isUndergroundModeActive || window._activeBuildingClickSeq !== clickSeq) return;
                             if (response) {
                                 const buildingFeature = await response.json();
                                 if (window.isUndergroundModeActive || window._activeBuildingClickSeq !== clickSeq) return;
                                 const bProps = buildingFeature.properties || {};
-                                const rawGeom = buildingFeature.geometry || isolatedGeom || null;
-                                const finalGeom = isolateSingleBuildingPolygon(rawGeom, e.lngLat);
+                                // NEVER overwrite real tile geometry with a tiny synthetic fallback rectangle
+                                const keepTileShape = Boolean(bProps.is_synthetic_footprint && isolatedGeom && isolatedGeom.coordinates);
+                                const rawGeom = keepTileShape ? isolatedGeom : (buildingFeature.geometry || isolatedGeom || null);
+                                const finalGeom = isolateSingleBuildingPolygon(rawGeom, { lng: coordLng, lat: coordLat });
                                 const resolvedSpatialId = String(bProps.spatial_id || bProps.osm_id || buildingFeature.id || coordSpatialId);
                                 const merged = {
                                     ...buildingFeature,
@@ -3169,13 +3231,17 @@
                                         osm_id: bProps.osm_id || null,
                                         spatial_id: resolvedSpatialId,
                                         building_id: resolvedSpatialId,
+                                        footprint_area_sqm: keepTileShape ? tileArea : (bProps.footprint_area_sqm || tileArea),
+                                        estimated_footprint_area_sqm: keepTileShape ? tileArea : (bProps.estimated_footprint_area_sqm || tileArea),
                                         render_height_m: bProps.render_height_m || renderH,
-                                        height_m: bProps.height_m || renderH
+                                        height_m: bProps.height_m || renderH,
+                                        centroid_lon: coordLng,
+                                        centroid_lat: coordLat
                                     },
                                     geometry: finalGeom
                                 };
                                 if (window.highlightBuildingOnMap) {
-                                    window.highlightBuildingOnMap(merged, e.lngLat);
+                                    window.highlightBuildingOnMap(merged, { lng: coordLng, lat: coordLat });
                                 }
                                 if (window.appBridge && window.appBridge.selectBuildingOverview) {
                                     window.appBridge.selectBuildingOverview(merged);
@@ -3183,6 +3249,36 @@
                             }
                         } catch (error) {
                             console.warn(`Could not load OSM building data:`, error);
+                        }
+                    };
+
+                    map.on('click', 'osm-buildings-3d', async (e) => {
+                        if (window.isUndergroundModeActive) return;
+                        if (window._utilityJustClicked && (Date.now() - window._utilityJustClicked < 600)) return;
+                        if (!e.features || !e.features.length) return;
+                        if (map.queryRenderedFeatures(e.point, { layers: ['buildings-3d'] }).length) return;
+                        await handleOsmTileBuildingSelect(e.features[0], e.lngLat);
+                    });
+
+                    // Fallback tolerance click for narrow outer Dublin buildings missed by 1px hit test
+                    map.on('click', async (e) => {
+                        if (window.isUndergroundModeActive) return;
+                        if (window._lastBuildingClickTime && (Date.now() - window._lastBuildingClickTime < 150)) return;
+                        if (window._utilityJustClicked && (Date.now() - window._utilityJustClicked < 600)) return;
+                        const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
+                        const bHits = map.queryRenderedFeatures(box, { layers: ['buildings-3d'] });
+                        if (bHits && bHits.length) {
+                            const feat = bHits[0];
+                            window._lastBuildingClickTime = Date.now();
+                            window._activeBuildingClickSeq = (window._activeBuildingClickSeq || 0) + 1;
+                            const isolatedFeat = { ...feat, geometry: isolateSingleBuildingPolygon(feat.geometry, e.lngLat) };
+                            window.highlightBuildingOnMap?.(isolatedFeat, e.lngLat);
+                            window.appBridge?.selectBuildingOverview?.(isolatedFeat);
+                            return;
+                        }
+                        const oHits = map.queryRenderedFeatures(box, { layers: ['osm-buildings-3d'] });
+                        if (oHits && oHits.length) {
+                            await handleOsmTileBuildingSelect(oHits[0], e.lngLat);
                         }
                     });
                     map.on('mouseenter', 'osm-buildings-3d', () => {

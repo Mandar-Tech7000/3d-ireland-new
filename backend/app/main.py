@@ -437,6 +437,7 @@ def _build_coord_fallback_feature(spatial_id: str, cx: float, cy: float, est_hei
             "footprint_area_sqm": 140.0 + (h % 160),
             "estimated_footprint_area_sqm": 140.0 + (h % 160),
             "building_use": "Residential / Mixed Urban Property",
+            "is_synthetic_footprint": True,
             "centroid_lon": round(cx, 6),
             "centroid_lat": round(cy, 6),
             "crs": "EPSG:2157 (ITM)",
@@ -454,7 +455,26 @@ def _build_coord_fallback_feature(spatial_id: str, cx: float, cy: float, est_hei
     }
 
 
-def find_dublin_building_at_point(lon: float, lat: float, render_height: Optional[float] = None):
+def find_dublin_building_at_point(lon: float, lat: float, render_height: Optional[float] = None, tile_osm_id: Optional[int] = None):
+    # 0. If vector tile provided a candidate OSM ID, verify in SQLite ONLY if within ~250m of clicked point
+    if tile_osm_id and tile_osm_id > 0 and OSM_BUILDINGS_INDEX_PATH.exists():
+        with OSM_BUILDINGS_DB_LOCK:
+            db = _get_osm_db()
+            if db is not None:
+                cands = [tile_osm_id] + ([tile_osm_id // 10] if tile_osm_id >= 1000 else [])
+                for cid in cands:
+                    row = db.execute("""
+                        SELECT b.osm_id, b.properties_json, b.geometry_json, r.min_lon, r.max_lon, r.min_lat, r.max_lat
+                        FROM building_bounds r
+                        JOIN buildings b ON b.osm_id = r.osm_id
+                        WHERE b.osm_id = ?
+                    """, (cid,)).fetchone()
+                    if row:
+                        clon = (row[3] + row[4]) * 0.5
+                        clat = (row[5] + row[6]) * 0.5
+                        if abs(clon - lon) <= 0.003 and abs(clat - lat) <= 0.003:
+                            return format_dublin_osm_building(row[0], json.loads(row[1]), json.loads(row[2]), lon, lat, [], render_height)
+
     # 1. First check exact point-in-polygon inside OSM SQLite (tight tolerances so we never snap far away)
     if OSM_BUILDINGS_INDEX_PATH.exists():
         with OSM_BUILDINGS_DB_LOCK:
@@ -3478,8 +3498,8 @@ def get_osm_building(osm_id: int, lon: Optional[float] = None, lat: Optional[flo
     return feat
 
 @app.get("/api/osm/building-at-point")
-def get_osm_building_at_point(lon: float, lat: float, render_height: Optional[float] = None):
-    found = find_dublin_building_at_point(lon, lat, render_height)
+def get_osm_building_at_point(lon: float, lat: float, render_height: Optional[float] = None, tile_osm_id: Optional[int] = None):
+    found = find_dublin_building_at_point(lon, lat, render_height, tile_osm_id)
     if found:
         CACHED_BUILDINGS_INDEX[str(found["id"])] = found
         CACHED_BUILDINGS_INDEX[f"osm-{lon:.6f}-{lat:.6f}"] = found
@@ -3528,17 +3548,40 @@ def get_folios():
 
 # ----------------- Cadastral Inspection & Encroachment Endpoints ----------------- #
 
+def _build_cadastre_response(props: dict, geometry: dict) -> dict:
+    cadastre = generate_dublin_building_cadastre(props)
+    cadastre["geometry"] = geometry or {}
+    cadastre["encroachments"] = detect_dublin_encroachments(props, cadastre)
+    return cadastre
+
+
+@app.post("/api/building/cadastre")
+async def post_building_cadastre_endpoint(request: Request):
+    payload = await request.json()
+    props = dict(payload.get("properties") or {})
+    geometry = payload.get("geometry") or {}
+    sp_id = str(props.get("spatial_id") or props.get("building_id") or props.get("osm_id") or "")
+    if sp_id:
+        existing = _find_building_feature(sp_id, allow_synthetic=False)
+        if existing:
+            merged_props = {**(existing.get("properties") or {}), **props}
+            if existing.get("geometry") and props.get("is_synthetic_footprint"):
+                geometry = existing["geometry"]
+            elif geometry:
+                existing["geometry"] = geometry
+            existing["properties"] = merged_props
+            props = merged_props
+        else:
+            CACHED_BUILDINGS_INDEX[sp_id] = {"type": "Feature", "id": sp_id, "properties": props, "geometry": geometry}
+    return JSONResponse(content=_build_cadastre_response(props, geometry))
+
+
 @app.get("/api/building/{spatial_id}/cadastre")
 def get_building_cadastre_endpoint(spatial_id: str):
     feat = _find_building_feature(spatial_id)
     if not feat:
         raise HTTPException(status_code=404, detail=f"Building '{spatial_id}' not found in Dublin cadastral registry.")
-    
-    props = feat.get("properties", {})
-    cadastre = generate_dublin_building_cadastre(props)
-    cadastre["geometry"] = feat.get("geometry", {})
-    cadastre["encroachments"] = detect_dublin_encroachments(props, cadastre)
-    return JSONResponse(content=cadastre)
+    return JSONResponse(content=_build_cadastre_response(feat.get("properties", {}), feat.get("geometry", {})))
 
 @app.get("/api/building/{spatial_id}/encroachments")
 def get_building_encroachments_endpoint(spatial_id: str):
