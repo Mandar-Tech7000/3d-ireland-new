@@ -61,8 +61,10 @@ def detect_dublin_encroachments(building_props: Dict[str, Any], cadastre: Dict[s
     floor_height_m = float(cadastre.get("floor_height_m", 3.4))
     
     h_val = int(hashlib.md5(spatial_id.encode()).hexdigest()[:8], 16)
+    typology = str(cadastre.get("architectural_typology") or "").lower()
     is_known = spatial_id in KNOWN_DUBLIN_ENCROACHMENTS
-    has_encroachment = is_known or (h_val % 100 < 30)
+    is_eligible_urban = floors_count >= 3 and typology not in ("single_dwelling", "outbuilding")
+    has_encroachment = is_known or (is_eligible_urban and (h_val % 100 < 28))
 
     violations: List[Dict[str, Any]] = []
 

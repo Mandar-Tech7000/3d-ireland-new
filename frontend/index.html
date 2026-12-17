@@ -587,6 +587,8 @@
                 this.floorGroups = [];
                 this.flatMeshes = [];
                 this.allInteractiveMeshes = [];
+                this.encMesh = null;
+                this.encroachments = null;
                 this.selectedFlatId = null;
                 this.selectedFloorIndex = null;
                 this.explodeRatio = 0.0;
@@ -665,10 +667,8 @@
                 this.buildSubterraneanInfrastructure(size, arch);
                 this.buildRooftopCrown(centeredShape, floors * floorHeight, size, floors, arch);
 
-                // 2. Render 3D Encroachments & Cadastral Boundary Envelope
-                if (cadastre && cadastre.encroachments) {
-                    this.renderEncroachments(cadastre.encroachments, cadastre);
-                }
+                // 2. Render Cadastral Parcel Airspace Boundary Envelope & Any Encroachments
+                this.renderEncroachments(cadastre.encroachments, cadastre, size, centeredShape);
 
                 // 3. Reset Camera
                 this.resetCameraToFraming(maxDim, (p.height_m || (floors * floorHeight)));
@@ -769,7 +769,11 @@
                         const flatPlateGeo = new THREE.ExtrudeGeometry(unitShape, { depth: hWall, bevelEnabled: false });
                         flatPlateGeo.rotateX(-Math.PI / 2);
 
-                        const flatMesh = new THREE.Mesh(flatPlateGeo, facadeMat);
+                        const floorMat = (arch && /retail|supermarket|shop/.test(arch.rawType || '') && flIdx === 0 && floors.length >= 2)
+                            ? this.materials.windowGlass
+                            : facadeMat;
+
+                        const flatMesh = new THREE.Mesh(flatPlateGeo, floorMat);
                         flatMesh.position.y = slabThickness;
                         flatMesh.castShadow = true;
                         flatMesh.receiveShadow = true;
@@ -779,7 +783,7 @@
                             unitId: unitData.unit_id,
                             unitData: unitData,
                             floorIndex: flIdx,
-                            originalMaterial: facadeMat
+                            originalMaterial: floorMat
                         };
 
                         const edges = new THREE.EdgesGeometry(flatPlateGeo);
@@ -806,43 +810,51 @@
                 });
             }
 
-            createQuadrantShape(insetShape, points, quadIdx, totalQuads, bboxSize) {
-                const halfW = bboxSize.x / 2;
-                const halfH = bboxSize.y / 2;
-                const quadShape = new THREE.Shape();
-                const pts = insetShape.getPoints();
-
-                const inQuad = pts.filter(p => {
-                    if (quadIdx === 0) return p.x >= 0 && p.y >= 0;
-                    if (quadIdx === 1) return p.x < 0 && p.y >= 0;
-                    if (quadIdx === 2) return p.x < 0 && p.y < 0;
-                    return p.x >= 0 && p.y < 0;
-                });
-
-                if (inQuad.length >= 3) {
-                    const coreOffset = 0.32;
-                    const cx = (quadIdx === 0 || quadIdx === 3 ? 1 : -1) * coreOffset;
-                    const cy = (quadIdx === 0 || quadIdx === 1 ? 1 : -1) * coreOffset;
-                    quadShape.moveTo(cx, cy);
-
-                    const sorted = [...inQuad].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
-                    sorted.forEach(pt => quadShape.lineTo(pt.x * 0.96, pt.y * 0.96));
-                    quadShape.closePath();
-                    return quadShape;
+            clipPolygonHalfPlane(polyPts, axis, keepGreater, threshold) {
+                const out = [];
+                const n = polyPts.length;
+                if (n < 3) return out;
+                const inside = (p) => keepGreater ? (p[axis] >= threshold) : (p[axis] <= threshold);
+                const intersect = (a, b) => {
+                    const da = a[axis] - threshold;
+                    const db = b[axis] - threshold;
+                    const t = (Math.abs(da - db) < 1e-9) ? 0.5 : (da / (da - db));
+                    return new THREE.Vector2(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+                };
+                for (let i = 0; i < n; i++) {
+                    const cur = polyPts[i];
+                    const prev = polyPts[(i + n - 1) % n];
+                    const curIn = inside(cur);
+                    const prevIn = inside(prev);
+                    if (curIn !== prevIn) out.push(intersect(prev, cur));
+                    if (curIn) out.push(cur);
                 }
+                return out;
+            }
 
-                let minX = -halfW, maxX = 0, minY = -halfH, maxY = 0;
-                if (quadIdx === 0) { minX = 0.3; maxX = halfW; minY = 0.3; maxY = halfH; }
-                else if (quadIdx === 1) { minX = -halfW; maxX = -0.3; minY = 0.3; maxY = halfH; }
-                else if (quadIdx === 2) { minX = -halfW; maxX = -0.3; minY = -halfH; maxY = -0.3; }
-                else if (quadIdx === 3) { minX = 0.3; maxX = halfW; minY = -halfH; maxY = -0.3; }
-
-                quadShape.moveTo(minX, minY);
-                quadShape.lineTo(maxX, minY);
-                quadShape.lineTo(maxX, maxY);
-                quadShape.lineTo(minX, maxY);
-                quadShape.closePath();
-                return quadShape;
+            createQuadrantShape(insetShape, points, quadIdx, totalQuads, bboxSize) {
+                const pts = insetShape.getPoints().slice(0, -1);
+                if (pts.length < 3) return insetShape;
+                let clipped = pts;
+                const gap = 0.14;
+                if (totalQuads === 2) {
+                    const splitX = bboxSize.x >= bboxSize.y;
+                    const ax = splitX ? 'x' : 'y';
+                    clipped = this.clipPolygonHalfPlane(clipped, ax, quadIdx === 0, quadIdx === 0 ? gap : -gap);
+                } else {
+                    const keepRight = (quadIdx === 0 || quadIdx === 3);
+                    const keepTop = (quadIdx === 0 || quadIdx === 1);
+                    clipped = this.clipPolygonHalfPlane(clipped, 'x', keepRight, keepRight ? gap : -gap);
+                    clipped = this.clipPolygonHalfPlane(clipped, 'y', keepTop, keepTop ? gap : -gap);
+                }
+                if (clipped.length < 3) return insetShape;
+                const s = new THREE.Shape();
+                clipped.forEach((pt, idx) => {
+                    if (idx === 0) s.moveTo(pt.x, pt.y);
+                    else s.lineTo(pt.x, pt.y);
+                });
+                s.closePath();
+                return s;
             }
 
             createInsetShape(shape, inset) {
@@ -989,28 +1001,41 @@
                 const roofMat = arch ? arch.roofMaterial : this.materials.roofSlate;
 
                 if (arch && arch.isPitchedRoof) {
-                    // Authentic Irish pitched gable roof aligned to longest building axis
+                    // Authentic Irish pitched or hipped roof aligned to building footprint aspect ratio
                     const w = Math.max(bboxSize.x, 3.0);
                     const d = Math.max(bboxSize.y, 3.0);
                     const alongX = w >= d;
+                    const aspect = Math.max(w / d, d / w);
                     const span = alongX ? d : w;
                     const length = alongX ? w : d;
-                    const ridgeH = kind === 'industrial' ? Math.min(span * 0.14, 2.2) : Math.min(span * 0.34, 3.4);
+                    const ridgeH = kind === 'industrial' ? Math.min(span * 0.14, 2.2) : Math.min(span * 0.32, 3.2);
 
-                    const gShape = new THREE.Shape();
-                    gShape.moveTo(-span / 2 - 0.2, 0);
-                    gShape.lineTo(span / 2 + 0.2, 0);
-                    gShape.lineTo(0, ridgeH);
-                    gShape.closePath();
+                    if (kind === 'house' && aspect < 1.65) {
+                        // Hipped 4-slope slate/tile roof for compact detached & semi-D homes
+                        const hipGeo = new THREE.CylinderGeometry(0.18, Math.max(w, d) * 0.72, ridgeH, 4);
+                        hipGeo.rotateY(Math.PI / 4);
+                        hipGeo.scale(w / Math.max(w, d), 1.0, d / Math.max(w, d));
+                        const hipMesh = new THREE.Mesh(hipGeo, roofMat);
+                        hipMesh.position.set(0, ridgeH / 2, 0);
+                        hipMesh.castShadow = true;
+                        hipMesh.receiveShadow = true;
+                        crownGroup.add(hipMesh);
+                    } else {
+                        const gShape = new THREE.Shape();
+                        gShape.moveTo(-span / 2 - 0.15, 0);
+                        gShape.lineTo(span / 2 + 0.15, 0);
+                        gShape.lineTo(0, ridgeH);
+                        gShape.closePath();
 
-                    const gGeo = new THREE.ExtrudeGeometry(gShape, { depth: length + 0.3, bevelEnabled: false });
-                    gGeo.translate(0, 0, -(length + 0.3) / 2);
-                    if (!alongX) gGeo.rotateY(Math.PI / 2);
+                        const gGeo = new THREE.ExtrudeGeometry(gShape, { depth: length + 0.25, bevelEnabled: false });
+                        gGeo.translate(0, 0, -(length + 0.25) / 2);
+                        if (!alongX) gGeo.rotateY(Math.PI / 2);
 
-                    const pitchedMesh = new THREE.Mesh(gGeo, roofMat);
-                    pitchedMesh.castShadow = true;
-                    pitchedMesh.receiveShadow = true;
-                    crownGroup.add(pitchedMesh);
+                        const pitchedMesh = new THREE.Mesh(gGeo, roofMat);
+                        pitchedMesh.castShadow = true;
+                        pitchedMesh.receiveShadow = true;
+                        crownGroup.add(pitchedMesh);
+                    }
 
                     if (kind === 'house') {
                         const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.65, ridgeH * 0.9, 0.65), this.materials.brickWarm);
@@ -1066,32 +1091,71 @@
                 this.buildingGroup.add(crownGroup);
             }
 
-            renderEncroachments(encData, cadastre) {
+            renderEncroachments(encData, cadastre, bboxSize, centeredShape) {
                 if (this.encroachmentGroup) {
+                    this.buildingGroup?.remove(this.encroachmentGroup);
                     this.scene.remove(this.encroachmentGroup);
                     this.encroachmentGroup = null;
                 }
+                this.encMesh = null;
                 this.encroachments = encData;
-                if (!encData || !encData.has_encroachment || !encData.violations || encData.violations.length === 0) return;
+
+                const floors = cadastre.floors_count || 2;
+                const flH = cadastre.floor_height_m || 3.4;
+                const totalH = floors * flH;
+                const bw = (bboxSize && bboxSize.x) ? bboxSize.x : 10;
+                const bd = (bboxSize && bboxSize.y) ? bboxSize.y : 10;
 
                 this.encroachmentGroup = new THREE.Group();
-                const v = encData.violations[0];
-                const flIdx = v.floor_number ? v.floor_number - 1 : 2;
-                const flH = cadastre.floor_height_m || 3.4;
-                const encY = flIdx * flH + 0.5;
 
-                const encGeo = new THREE.BoxGeometry(v.overhang_m * 2.2, flH * 0.85, v.overhang_m * 2.2);
-                const encMesh = new THREE.Mesh(encGeo, this.materials.encroachmentCrimson);
-                encMesh.position.set(12.0, encY + flH * 0.4, 0);
-                encMesh.castShadow = true;
-                this.encroachmentGroup.add(encMesh);
+                // Translucent cyan 3D Cadastral Legal Parcel Column around the footprint
+                if (centeredShape) {
+                    const parcelH = totalH + 1.2;
+                    const envGeo = new THREE.ExtrudeGeometry(centeredShape, { depth: parcelH, bevelEnabled: false });
+                    envGeo.rotateX(-Math.PI / 2);
+                    envGeo.scale(1.04, 1.0, 1.04);
+                    const envEdges = new THREE.EdgesGeometry(envGeo);
+                    const envWire = new THREE.LineSegments(envEdges, this.materials.boundaryLineCyan);
+                    this.encroachmentGroup.add(envWire);
+                }
 
-                const edgeGeo = new THREE.EdgesGeometry(encGeo);
-                const edgeLine = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0xff4d4f, linewidth: 2 }));
-                edgeLine.position.copy(encMesh.position);
-                this.encroachmentGroup.add(edgeLine);
+                if (encData && encData.has_encroachment && encData.violations && encData.violations.length > 0) {
+                    const v = encData.violations[0];
+                    const encType = v.type || 'airspace_cantilever_overhang';
+                    const rawFlIdx = v.floor_number ? v.floor_number - 1 : Math.max(0, floors - 1);
+                    const flIdx = Math.max(0, Math.min(rawFlIdx, Math.max(0, floors - 1)));
+                    const overhang = Math.max(0.8, Number(v.overhang_m) || 1.5);
 
-                this.encMesh = encMesh;
+                    let encGeo;
+                    let posX = 0, posY = 0, posZ = 0;
+
+                    if (encType === 'rooftop_height_envelope_breach') {
+                        encGeo = new THREE.BoxGeometry(Math.min(bw * 0.45, 5.5), overhang, Math.min(bd * 0.45, 5.5));
+                        posY = totalH + overhang / 2 + 0.2;
+                    } else if (encType === 'subsurface_exclusion_intrusion') {
+                        encGeo = new THREE.BoxGeometry(overhang * 1.4, 2.2, Math.min(bd * 0.55, 6.0));
+                        posX = bw * 0.5 + overhang * 0.55;
+                        posY = -1.6;
+                    } else {
+                        // Attached flush to building wall, piercing beyond cyan parcel boundary
+                        encGeo = new THREE.BoxGeometry(overhang * 1.2, flH * 0.78, Math.min(bd * 0.36, 4.5));
+                        posX = bw * 0.5 + overhang * 0.55;
+                        posY = flIdx * flH + flH * 0.52;
+                    }
+
+                    const encMesh = new THREE.Mesh(encGeo, this.materials.encroachmentCrimson);
+                    encMesh.position.set(posX, posY, posZ);
+                    encMesh.castShadow = true;
+                    this.encroachmentGroup.add(encMesh);
+
+                    const edgeGeo = new THREE.EdgesGeometry(encGeo);
+                    const edgeLine = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0xff4d4f, linewidth: 2 }));
+                    edgeLine.position.copy(encMesh.position);
+                    this.encroachmentGroup.add(edgeLine);
+
+                    this.encMesh = encMesh;
+                }
+
                 this.buildingGroup.add(this.encroachmentGroup);
             }
 
@@ -1150,7 +1214,7 @@
                     fg.traverse(child => {
                         if (child.isMesh && child.userData.isFlatClickable) {
                             if (floorIndex === null || isSelected) {
-                                child.material = this.materials.windowGlass;
+                                child.material = child.userData.originalMaterial || this.materials.windowGlass;
                             } else {
                                 child.material = this.materials.ghostedMaterial;
                             }
@@ -1341,7 +1405,11 @@
                             encPinEl.style.top = `${screenY}px`;
                             const txtEl = document.getElementById('enc-pin-text');
                             if (txtEl && this.encroachments.violations && this.encroachments.violations[0]) {
-                                txtEl.textContent = `Airspace Breach: +${this.encroachments.violations[0].overhang_m}m`;
+                                const v = this.encroachments.violations[0];
+                                const prefix = v.type === 'subsurface_exclusion_intrusion'
+                                    ? 'Subsurface Buffer Breach'
+                                    : (v.type === 'rooftop_height_envelope_breach' ? 'Height Envelope Breach' : 'Airspace Breach');
+                                txtEl.textContent = `${prefix}: +${v.overhang_m}m`;
                             }
                         } else {
                             encPinEl.style.display = 'none';
