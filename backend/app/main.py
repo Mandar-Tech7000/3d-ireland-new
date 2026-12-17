@@ -15,7 +15,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.config import settings
-from backend.app.core.cadastre_service import generate_dublin_building_cadastre
+from backend.app.core.cadastre_service import (
+    generate_dublin_building_cadastre,
+    get_dublin_authority_and_eircode,
+)
 from backend.app.core.encroachment_service import detect_dublin_encroachments, build_dublin_encroachment_notice_pdf
 from backend.app.core.property_document_service import build_dublin_property_document_pdf
 from backend.app.api import (
@@ -105,22 +108,20 @@ def _init_road_index():
     try:
         with open(ROADS_PATH, "r", encoding="utf-8") as rf:
             roads_data = json.load(rf).get("features", [])
-        street_words = ["road", "street", "avenue", "lane", "drive", "way", "park", "crescent", "boulevard", "grove", "walk", "court", "terrace", "place", "quay", "square", "gardens", "close", "rise", "parade", "hill", "green", "view", "cottages"]
         for f in roads_data:
             n = f.get("properties", {}).get("name", "").strip()
-            if not n or n.startswith("Dublin Road "):
+            if not n or n.startswith("Dublin Road ") or "&" in n:
                 continue
-            nl = n.lower()
-            if any(w in nl for w in street_words):
-                geom = f.get("geometry", {})
-                coords = geom.get("coordinates", [])
-                if coords:
-                    if geom.get("type") == "LineString":
-                        mid = coords[len(coords) // 2]
-                        NAMED_ROADS_INDEX.append((n, mid[0], mid[1]))
-                    elif geom.get("type") == "MultiLineString" and coords[0]:
-                        mid = coords[0][len(coords[0]) // 2]
-                        NAMED_ROADS_INDEX.append((n, mid[0], mid[1]))
+            geom = f.get("geometry", {})
+            coords = geom.get("coordinates", [])
+            gtype = geom.get("type")
+            lines = [coords] if gtype == "LineString" else (coords if gtype == "MultiLineString" else [])
+            for line in lines:
+                if not line:
+                    continue
+                step = max(1, len(line) // 5)
+                for pt in line[::step] + [line[-1]]:
+                    NAMED_ROADS_INDEX.append((n, pt[0], pt[1]))
     except Exception as ex:
         print(f"Error initializing road index: {ex}")
 
@@ -164,86 +165,19 @@ def calculate_polygon_area_sqm(ring: list, lat_deg: float) -> float:
     return round(abs(area) / 2.0, 1)
 
 def get_dublin_district_info(lon: float, lat: float):
-    # Whole County Dublin & Border micro-districts
-    # 0. Kildare / Wicklow Border Edges (for outer OSM footprints like Maynooth/Celbridge/Bray)
-    if lon < -6.480:
-        return "Maynooth & North Kildare Border", "Kildare County Council", "W23", "West Metropolitan Border Division"
-    if lat < 53.230:
-        return "Bray & North Wicklow Border", "Wicklow County Council", "A98", "South Coastal Border Division"
+    council, eir_prefix, dist_name, zone = get_dublin_authority_and_eircode(lat, lon)
+    return dist_name, council, eir_prefix, zone
 
-    # 1. Fingal County Council (North Dublin, Swords, Airport, Blanchardstown, Malahide, Howth)
-    if lat >= 53.400:
-        if lon < -6.300:
-            return "Blanchardstown & Dublin 15", "Fingal County Council", "D15", "Fingal West Cadastral Division"
-        elif lon > -6.195:
-            return "Malahide & Portmarnock", "Fingal County Council", "K36", "Fingal Coastal Cadastral Division"
-        else:
-            return "Swords & Dublin Airport", "Fingal County Council", "K67", "Fingal North Economic Cadastral Division"
-    if lat >= 53.368 and lon < -6.320:
-        return "Blanchardstown, Dublin 15", "Fingal County Council", "D15", "Fingal West Cadastral Division"
-    if lat >= 53.368 and lon > -6.160:
-        return "Howth & Sutton, Dublin 13", "Fingal County Council", "D13", "Dublin North East Coastal Division"
 
-    # 2. South Dublin County Council (Tallaght, Clondalkin, Lucan, Citywest)
-    if lon < -6.320 and lat < 53.368:
-        if lat >= 53.338:
-            return "Lucan & Palmerstown, Dublin 20", "South Dublin County Council", "K78", "South Dublin Liffey Valley Division"
-        else:
-            return "Tallaght & Clondalkin, Dublin 24", "South Dublin County Council", "D24", "South Dublin Metropolitan Division"
-    if lat < 53.305 and lon < -6.290:
-        return "Tallaght & Rathfarnham, Dublin 24", "South Dublin County Council", "D24", "South Dublin Metropolitan Division"
-
-    # 3. Dún Laoghaire-Rathdown County Council (Dún Laoghaire, Blackrock, Sandyford, Dundrum)
-    if lat < 53.310 and lon >= -6.290:
-        if lon >= -6.175:
-            return "Dún Laoghaire & Dalkey", "Dún Laoghaire-Rathdown County Council", "A96", "Dún Laoghaire-Rathdown Coastal Division"
-        elif lon >= -6.215 and lat >= 53.290:
-            return "Blackrock & Stillorgan", "Dún Laoghaire-Rathdown County Council", "A94", "Dún Laoghaire-Rathdown North Division"
-        else:
-            return "Sandyford & Dundrum, Dublin 18", "Dún Laoghaire-Rathdown County Council", "D18", "Dún Laoghaire-Rathdown South Division"
-
-    # 4. Dublin City Council Suburbs & Inner Core
-    if lat >= 53.365:
-        if lon < -6.285:
-            return "Finglas & Cabra, Dublin 11", "Dublin City Council", "D11", "Dublin North West Division"
-        elif lon < -6.225:
-            return "Glasnevin & Drumcondra, Dublin 9", "Dublin City Council", "D09", "Dublin North Central Division"
-        else:
-            return "Clontarf & Raheny, Dublin 3", "Dublin City Council", "D03", "Dublin North Bay Division"
-
-    if lat < 53.330:
-        if lon >= -6.250:
-            return "Ballsbridge & Donnybrook, Dublin 4", "Dublin City Council", "D04", "Dublin South East Division"
-        else:
-            return "Rathmines & Terenure, Dublin 6", "Dublin City Council", "D06", "Dublin South West Division"
-
-    if lon < -6.295:
-        return "Chapelizod & Inchicore, Dublin 8", "Dublin City Council", "D08", "Dublin Historic West Division"
-    if lon >= -6.248:
-        if lat >= 53.345:
-            return "IFSC & North Wall Quay (D01)", "Dublin City Council", "D01", "Dublin Docklands SDZ Division"
-        else:
-            return "Grand Canal Dock & Silicon Docks (D04)", "Dublin City Council", "D04", "Dublin Docklands SDZ Division"
-    elif lat >= 53.348:
-        if lon < -6.265:
-            return "Smithfield & Four Courts (D07)", "Dublin City Council", "D07", "Dublin Central North West Division"
-        else:
-            return "O'Connell Street & North Central (D01)", "Dublin City Council", "D01", "Dublin North Central Division"
-    else:
-        if lon < -6.268:
-            return "The Liberties & St. James's (D08)", "Dublin City Council", "D08", "Dublin Historic West Division"
-        elif lon < -6.252:
-            return "Temple Bar & Dublin Castle (D02)", "Dublin City Council", "D02", "Dublin Central Commercial Division"
-        else:
-            return "Grafton Street & St. Stephen's Green (D02)", "Dublin City Council", "D02", "Dublin South Central Division"
-
-def find_nearest_dublin_road(lon: float, lat: float) -> str:
+def find_nearest_dublin_road(lon: float, lat: float, max_deg: float = 0.004) -> str:
     if not NAMED_ROADS_INDEX:
         return ""
     best_name = ""
-    best_d = 1e9
+    best_d = max_deg * max_deg
     for name, rlon, rlat in NAMED_ROADS_INDEX:
-        d = (lon - rlon)**2 + (lat - rlat)**2
+        if abs(lon - rlon) > max_deg or abs(lat - rlat) > max_deg:
+            continue
+        d = (lon - rlon) ** 2 + (lat - rlat) ** 2
         if d < best_d:
             best_d = d
             best_name = name
@@ -341,7 +275,7 @@ def index_buildings():
 
 index_buildings()
 
-def format_dublin_osm_building(osm_id: int, props: dict, geom: dict, lon: float, lat: float, surrounding_props: list = None) -> dict:
+def format_dublin_osm_building(osm_id: int, props: dict, geom: dict, lon: float, lat: float, surrounding_props: list = None, render_height_hint: Optional[float] = None) -> dict:
     surrounding_props = surrounding_props or []
     area = 120.0
     if geom.get("type") == "Polygon" and geom.get("coordinates") and len(geom["coordinates"]) > 0:
@@ -377,32 +311,57 @@ def format_dublin_osm_building(osm_id: int, props: dict, geom: dict, lon: float,
     h_val = int(hashlib.md5(f"{osm_id}".encode()).hexdigest()[:6], 16)
 
     if not street:
-        street = f"Local Cadastral Sector {h_val % 90 + 10}"
-    if not num:
+        town = dist_name.split(",")[0].split("&")[0].split("(")[0].strip()
+        street = f"{town} Local Access"
+    if not num and not street.endswith("Local Access"):
         num = str((h_val % 80) + 1)
 
+    street_full = f"{num} {street}".strip() if num else street
     eircode = (props.get("addr:postcode") or "").strip() or f"{eir_prefix} X{h_val % 900 + 100:03d}"
-    full_addr = f"{num} {street}, {dist_name}, {eircode}, Ireland"
+    full_addr = f"{street_full}, {dist_name}, {eircode}, Ireland"
 
     bld_name = props.get("name") or props.get("building_name")
     if not bld_name:
         b_type = (props.get("building") or "residential").replace("_", " ").capitalize()
-        bld_name = f"{num} {street} ({b_type})"
+        bld_name = f"{street_full} ({b_type})"
 
-    est_height = props.get("render_height_m") or props.get("render_height") or props.get("height")
-    try:
-        est_height = float(str(est_height).replace("m", "").strip())
-    except Exception:
-        levels_tag = props.get("building:levels") or props.get("levels")
-        if levels_tag:
-            try:
-                est_height = float(levels_tag) * 3.4
-            except Exception:
-                est_height = 8.5
+    h_src = str(props.get("height_source") or "").lower()
+    raw_h_tag = props.get("height")
+    levels_tag = props.get("building:levels") or props.get("levels")
+    est_height = None
+    if raw_h_tag is not None:
+        try:
+            est_height = float(str(raw_h_tag).replace("m", "").strip())
+        except Exception:
+            est_height = None
+    if est_height is None and levels_tag is not None:
+        try:
+            est_height = float(levels_tag) * 3.3
+        except Exception:
+            est_height = None
+    if est_height is None:
+        if render_height_hint is not None and render_height_hint > 2.5:
+            est_height = float(render_height_hint)
         else:
-            est_height = 8.5
+            cand_h = props.get("render_height_m") or props.get("render_height")
+            if cand_h is not None and "generic" not in h_src:
+                try:
+                    est_height = float(cand_h)
+                except Exception:
+                    est_height = 7.0
+            elif cand_h is not None:
+                try:
+                    est_height = float(cand_h)
+                except Exception:
+                    est_height = 7.0
+            else:
+                est_height = 7.0
 
-    floors = max(1, int(round(est_height / 3.4)))
+    if str(props.get("building") or "").lower() in ("shed", "garage", "greenhouse", "static_caravan", "farm_auxiliary"):
+        floors = 1
+        est_height = min(est_height, 3.8)
+    else:
+        floors = int(float(levels_tag)) if (levels_tag and str(levels_tag).replace(".", "", 1).isdigit()) else max(1, int(round(est_height / 3.3)))
     folio = f"DN{100000 + (osm_id % 899999)}F"
 
     props.update({
@@ -411,7 +370,7 @@ def format_dublin_osm_building(osm_id: int, props: dict, geom: dict, lon: float,
         "building_id": str(osm_id),
         "name": bld_name,
         "building_name": bld_name,
-        "street": f"{num} {street}",
+        "street": street_full,
         "address": full_addr,
         "full_address": full_addr,
         "district": dist_name,
@@ -448,9 +407,10 @@ def _build_coord_fallback_feature(spatial_id: str, cx: float, cy: float, est_hei
 
     dist_name, council, eir_prefix, zone = get_dublin_district_info(cx, cy)
     eircode = f"{eir_prefix} X{h % 900 + 100:03d}"
-    street_cand = find_nearest_dublin_road(cx, cy) or f"Local Sector {h % 90 + 10}"
-    street_num = (h % 85) + 1
-    full_addr = f"{street_num} {street_cand}, {dist_name}, {eircode}, Ireland"
+    town = dist_name.split(",")[0].split("&")[0].split("(")[0].strip()
+    street_cand = find_nearest_dublin_road(cx, cy) or f"{town} Local Access"
+    street_full = f"{(h % 85) + 1} {street_cand}" if not street_cand.endswith("Local Access") else street_cand
+    full_addr = f"{street_full}, {dist_name}, {eircode}, Ireland"
 
     return {
         "type": "Feature",
@@ -458,8 +418,8 @@ def _build_coord_fallback_feature(spatial_id: str, cx: float, cy: float, est_hei
         "properties": {
             "spatial_id": spatial_id,
             "building_id": spatial_id,
-            "name": f"{street_num} {street_cand}",
-            "street": f"{street_num} {street_cand}",
+            "name": street_full,
+            "street": street_full,
             "address": full_addr,
             "full_address": full_addr,
             "district": dist_name,
@@ -494,7 +454,7 @@ def _build_coord_fallback_feature(spatial_id: str, cx: float, cy: float, est_hei
     }
 
 
-def find_dublin_building_at_point(lon: float, lat: float):
+def find_dublin_building_at_point(lon: float, lat: float, render_height: Optional[float] = None):
     # 1. First check exact point-in-polygon inside OSM SQLite (tight tolerances so we never snap far away)
     if OSM_BUILDINGS_INDEX_PATH.exists():
         with OSM_BUILDINGS_DB_LOCK:
@@ -530,7 +490,7 @@ def find_dublin_building_at_point(lon: float, lat: float):
                         props = json.loads(selected_row[1])
                         geom = json.loads(selected_row[2])
                         surrounding = [json.loads(r[1]) for r in rows if r[0] != osm_id]
-                        return format_dublin_osm_building(osm_id, props, geom, lon, lat, surrounding)
+                        return format_dublin_osm_building(osm_id, props, geom, lon, lat, surrounding, render_height)
 
     # 2. Check curated Whole Dublin buildings index for exact point-in-polygon hit
     seen_ids = set()
@@ -557,20 +517,21 @@ def find_dublin_building_at_point(lon: float, lat: float):
     # 3. Nearest centroid within ~50m in OSM SQLite if edge click slightly outside polygon
     if OSM_BUILDINGS_INDEX_PATH.exists():
         with OSM_BUILDINGS_DB_LOCK:
-            rows = OSM_BUILDINGS_DB.execute("""
+            db = _get_osm_db()
+            rows = db.execute("""
                 SELECT b.osm_id, b.properties_json, b.geometry_json, r.min_lon, r.max_lon, r.min_lat, r.max_lat
                 FROM building_bounds r
                 JOIN buildings b ON b.osm_id = r.osm_id
                 WHERE r.min_lon <= ? AND r.max_lon >= ?
                   AND r.min_lat <= ? AND r.max_lat >= ?
-            """, (lon + 0.0005, lon - 0.0005, lat + 0.0005, lat - 0.0005)).fetchall()
+            """, (lon + 0.0005, lon - 0.0005, lat + 0.0005, lat - 0.0005)).fetchall() if db is not None else []
             if rows:
                 selected_row = min(rows, key=lambda r: dist_to_centroid(lon, lat, r[3], r[4], r[5], r[6]))
                 osm_id = selected_row[0]
                 props = json.loads(selected_row[1])
                 geom = json.loads(selected_row[2])
                 surrounding = [json.loads(r[1]) for r in rows if r[0] != osm_id]
-                return format_dublin_osm_building(osm_id, props, geom, lon, lat, surrounding)
+                return format_dublin_osm_building(osm_id, props, geom, lon, lat, surrounding, render_height)
     return None
 
 
@@ -3518,7 +3479,7 @@ def get_osm_building(osm_id: int, lon: Optional[float] = None, lat: Optional[flo
 
 @app.get("/api/osm/building-at-point")
 def get_osm_building_at_point(lon: float, lat: float, render_height: Optional[float] = None):
-    found = find_dublin_building_at_point(lon, lat)
+    found = find_dublin_building_at_point(lon, lat, render_height)
     if found:
         CACHED_BUILDINGS_INDEX[str(found["id"])] = found
         CACHED_BUILDINGS_INDEX[f"osm-{lon:.6f}-{lat:.6f}"] = found

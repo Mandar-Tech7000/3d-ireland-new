@@ -406,6 +406,28 @@
                         color: 0x3182ce, roughness: 0.15, metalness: 0.3,
                         transparent: true, opacity: 0.72
                     }),
+                    brickWarm: new THREE.MeshStandardMaterial({
+                        color: 0xb4533c, roughness: 0.78, metalness: 0.05
+                    }),
+                    limestonePlaster: new THREE.MeshStandardMaterial({
+                        color: 0xdfd6c5, roughness: 0.72, metalness: 0.05
+                    }),
+                    heritageStone: new THREE.MeshStandardMaterial({
+                        color: 0xc5b9a5, roughness: 0.68, metalness: 0.08
+                    }),
+                    industrialSteel: new THREE.MeshStandardMaterial({
+                        color: 0x64748b, roughness: 0.45, metalness: 0.55
+                    }),
+                    greenhouseGlass: new THREE.MeshStandardMaterial({
+                        color: 0x7dd3fc, roughness: 0.12, metalness: 0.25,
+                        transparent: true, opacity: 0.52
+                    }),
+                    roofTileRed: new THREE.MeshStandardMaterial({
+                        color: 0x8b3e2f, roughness: 0.75, metalness: 0.1
+                    }),
+                    porchTimber: new THREE.MeshStandardMaterial({
+                        color: 0x5c3a21, roughness: 0.7, metalness: 0.05
+                    }),
                     aluminumFrame: new THREE.MeshStandardMaterial({
                         color: 0x1e293b, roughness: 0.35, metalness: 0.85
                     }),
@@ -635,12 +657,13 @@
                 const floors = cadastre.floors_count || p.levels || p.floors || 5;
                 const floorHeight = cadastre.floor_height_m || 3.4;
                 const maxDim = Math.max(size.x, size.y, p.height_m || 20);
+                const arch = this.classifyArchetype(buildingFeature, cadastre, floors, size);
 
-                // 1. Build Central High-Detail BIM Building
-                this.buildArchitecturalFloors(centeredShape, centeredPoints, cadastre, floorHeight, size);
-                this.buildGroundEntrance(size, floorHeight);
-                this.buildSubterraneanInfrastructure(size);
-                this.buildRooftopCrown(centeredShape, floors * floorHeight, size);
+                // 1. Build Typology-Specific 3D Architectural Twin
+                this.buildArchitecturalFloors(centeredShape, centeredPoints, cadastre, floorHeight, size, arch);
+                this.buildGroundEntrance(size, floorHeight, arch);
+                this.buildSubterraneanInfrastructure(size, arch);
+                this.buildRooftopCrown(centeredShape, floors * floorHeight, size, floors, arch);
 
                 // 2. Render 3D Encroachments & Cadastral Boundary Envelope
                 if (cadastre && cadastre.encroachments) {
@@ -651,8 +674,54 @@
                 this.resetCameraToFraming(maxDim, (p.height_m || (floors * floorHeight)));
             }
 
-            buildArchitecturalFloors(centeredShape, points, cadastre, floorHeight, bboxSize) {
+            classifyArchetype(buildingFeature, cadastre, floors, bboxSize) {
+                const p = (buildingFeature && buildingFeature.properties) ? buildingFeature.properties : {};
+                const rawType = String(cadastre.building_type || p.building || p.building_type || '').toLowerCase();
+                const spId = String(cadastre.spatial_id || p.spatial_id || p.osm_id || '0');
+                let hash = 0;
+                for (let i = 0; i < spId.length; i++) hash = ((hash << 5) - hash) + spId.charCodeAt(i);
+                hash = Math.abs(hash);
+
+                const area = bboxSize.x * bboxSize.y;
+                const typoHint = String(cadastre.architectural_typology || '').toLowerCase();
+
+                let kind = 'tower';
+                if (/shed|garage|farm_auxiliary|greenhouse|static_caravan|carport|outbuilding/.test(rawType) || typoHint === 'outbuilding') {
+                    kind = 'outbuilding';
+                } else if (/industrial|warehouse|hangar|factory|depot/.test(rawType) || typoHint === 'industrial') {
+                    kind = 'industrial';
+                } else if (/church|cathedral|chapel|school|university|college|hospital|clinic|courthouse|civic|public|stadium|transportation/.test(rawType) || typoHint === 'civic') {
+                    kind = 'civic';
+                } else if (/retail|supermarket|shop/.test(rawType) && floors <= 2) {
+                    kind = 'industrial';
+                } else if (/house|detached|semi|terrace|bungalow|cottage/.test(rawType) || typoHint === 'single_dwelling' || ((rawType === 'yes' || rawType === 'residential' || rawType === '') && floors <= 3 && area < 340)) {
+                    kind = 'house';
+                }
+
+                const facadePalette = {
+                    house: [this.materials.brickWarm, this.materials.limestonePlaster, this.materials.exteriorStone],
+                    outbuilding: [/greenhouse/.test(rawType) ? this.materials.greenhouseGlass : this.materials.roofSlate, this.materials.industrialSteel],
+                    industrial: [this.materials.industrialSteel, this.materials.slabEdge],
+                    civic: [this.materials.heritageStone, this.materials.limestonePlaster],
+                    tower: [this.materials.windowGlass, this.materials.windowGlassWarm]
+                };
+                const opts = facadePalette[kind] || facadePalette.tower;
+                return {
+                    kind,
+                    rawType,
+                    hash,
+                    facadeMaterial: opts[hash % opts.length],
+                    roofMaterial: (kind === 'house' && hash % 2 === 0) ? this.materials.roofTileRed : this.materials.roofSlate,
+                    hasBalconies: kind === 'tower' && (/apart|hotel|res/.test(rawType) || floors >= 4) && !/office|commercial|warehouse/.test(rawType),
+                    isPitchedRoof: kind === 'house' || kind === 'outbuilding' || kind === 'industrial',
+                    hasBeaconSpire: (kind === 'tower' && floors >= 5) || /church|cathedral|courthouse/.test(rawType),
+                    hasHeavyHVAC: kind === 'tower' && floors >= 4
+                };
+            }
+
+            buildArchitecturalFloors(centeredShape, points, cadastre, floorHeight, bboxSize, arch) {
                 const floors = cadastre.floors;
+                const facadeMat = (arch && arch.facadeMaterial) ? arch.facadeMaterial : this.materials.windowGlass;
 
                 floors.forEach((floorObj, flIdx) => {
                     const floorGroup = new THREE.Group();
@@ -663,44 +732,44 @@
                         floorData: floorObj
                     };
 
-                    const slabThickness = 0.36;
+                    const slabThickness = (arch && (arch.kind === 'house' || arch.kind === 'outbuilding')) ? 0.24 : 0.36;
                     const slabGeom = new THREE.ExtrudeGeometry(centeredShape, {
                         depth: slabThickness,
-                        bevelEnabled: true,
+                        bevelEnabled: arch?.kind === 'tower',
                         bevelSegments: 2,
                         steps: 1,
-                        bevelSize: 0.16,
-                        bevelThickness: 0.12
+                        bevelSize: 0.14,
+                        bevelThickness: 0.1
                     });
                     slabGeom.rotateX(-Math.PI / 2);
 
-                    const slabMesh = new THREE.Mesh(slabGeom, this.materials.slabConcrete);
+                    const slabMesh = new THREE.Mesh(slabGeom, arch?.kind === 'house' ? this.materials.limestonePlaster : this.materials.slabConcrete);
                     slabMesh.castShadow = true;
                     slabMesh.receiveShadow = true;
                     floorGroup.add(slabMesh);
 
-                    const hWall = floorHeight - slabThickness;
-                    const insetShape = this.createInsetShape(centeredShape, 0.45);
+                    const hWall = Math.max(0.8, floorHeight - slabThickness);
+                    const insetShape = this.createInsetShape(centeredShape, arch?.kind === 'house' ? 0.25 : 0.45);
                     if (!insetShape) return;
 
                     const units = floorObj.units || [];
-                    const unitsCount = units.length || 2;
+                    const unitsCount = units.length || 1;
 
                     for (let uIdx = 0; uIdx < unitsCount; uIdx++) {
                         const unitData = units[uIdx] || {
                             unit_id: `unit-${flIdx}-${uIdx}`,
                             unit_number: (flIdx + 1) * 100 + (uIdx + 1),
-                            wing_id: 'Wing A',
+                            wing_id: 'Main',
                             carpet_area_sqm: 85
                         };
 
-                        const quadShape = this.createQuadrantShape(insetShape, points, uIdx, unitsCount, bboxSize);
-                        if (!quadShape) continue;
+                        const unitShape = (unitsCount === 1) ? insetShape : this.createQuadrantShape(insetShape, points, uIdx, unitsCount, bboxSize);
+                        if (!unitShape) continue;
 
-                        const flatPlateGeo = new THREE.ExtrudeGeometry(quadShape, { depth: hWall, bevelEnabled: false });
+                        const flatPlateGeo = new THREE.ExtrudeGeometry(unitShape, { depth: hWall, bevelEnabled: false });
                         flatPlateGeo.rotateX(-Math.PI / 2);
 
-                        const flatMesh = new THREE.Mesh(flatPlateGeo, this.materials.windowGlass);
+                        const flatMesh = new THREE.Mesh(flatPlateGeo, facadeMat);
                         flatMesh.position.y = slabThickness;
                         flatMesh.castShadow = true;
                         flatMesh.receiveShadow = true;
@@ -710,12 +779,12 @@
                             unitId: unitData.unit_id,
                             unitData: unitData,
                             floorIndex: flIdx,
-                            originalMaterial: this.materials.windowGlass
+                            originalMaterial: facadeMat
                         };
 
                         const edges = new THREE.EdgesGeometry(flatPlateGeo);
                         const outline = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
-                            color: 0x1e293b, transparent: true, opacity: 0.6
+                            color: arch?.kind === 'house' ? 0x475569 : 0x1e293b, transparent: true, opacity: arch?.kind === 'house' ? 0.35 : 0.6
                         }));
                         outline.position.y = slabThickness;
                         floorGroup.add(outline);
@@ -724,8 +793,8 @@
                         this.flatMeshes.push(flatMesh);
                         this.allInteractiveMeshes.push(flatMesh);
 
-                        // Balcony on selected quads
-                        if (flIdx > 0 && (uIdx === 0 || uIdx === 2)) {
+                        // Balcony strictly on multi-storey apartment/hotel towers
+                        if (arch?.hasBalconies && flIdx > 0 && (uIdx === 0 || uIdx === 2)) {
                             const balcony = this.createBalcony(uIdx, bboxSize, hWall);
                             balcony.position.y = slabThickness;
                             floorGroup.add(balcony);
@@ -818,125 +887,179 @@
                 return bGroup;
             }
 
-            buildSubterraneanInfrastructure(bboxSize) {
+            buildSubterraneanInfrastructure(bboxSize, arch) {
                 const subGroup = new THREE.Group();
-                // 1. Reinforced concrete basement foundation box (-4.2m depth)
-                const baseDepth = 4.2;
+                const isLightStruct = arch && (arch.kind === 'house' || arch.kind === 'outbuilding');
+                const baseDepth = isLightStruct ? 1.4 : 4.2;
                 const baseW = bboxSize.x * 0.96;
                 const baseD = bboxSize.y * 0.96;
                 const foundationGeo = new THREE.BoxGeometry(baseW, baseDepth, baseD);
                 const foundationMat = new THREE.MeshStandardMaterial({
-                    color: 0x1e293b, roughness: 0.85, metalness: 0.15, transparent: true, opacity: 0.88
+                    color: 0x1e293b, roughness: 0.85, metalness: 0.15, transparent: true, opacity: isLightStruct ? 0.55 : 0.88
                 });
                 const foundation = new THREE.Mesh(foundationGeo, foundationMat);
                 foundation.position.set(0, -baseDepth / 2, 0);
                 subGroup.add(foundation);
 
                 const fEdgeGeo = new THREE.EdgesGeometry(foundationGeo);
-                const fEdge = new THREE.LineSegments(fEdgeGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, opacity: 0.65, transparent: true }));
+                const fEdge = new THREE.LineSegments(fEdgeGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, opacity: 0.5, transparent: true }));
                 fEdge.position.copy(foundation.position);
                 subGroup.add(fEdge);
 
-                // 2. 3D Subsurface Utility Inflow Pipes entering the foundation below ground
-                const createInflowPipe = (col, radius, yLevel, xOffset, label) => {
-                    const pipeLen = Math.max(bboxSize.y * 0.85, 24);
-                    const pipeGeo = new THREE.CylinderGeometry(radius, radius, pipeLen, 16);
-                    const pipeMat = new THREE.MeshStandardMaterial({
-                        color: col, emissive: col, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.45
-                    });
-                    const pipe = new THREE.Mesh(pipeGeo, pipeMat);
-                    pipe.rotation.x = Math.PI / 2;
-                    pipe.position.set(xOffset, yLevel, baseD * 0.48 + pipeLen / 2);
-                    subGroup.add(pipe);
-                };
-
-                // Potable Watermain Inflow (Cyan, -1.8m)
-                createInflowPipe(0x0ea5e9, 0.28, -1.8, -baseW * 0.28, 'Potable Water');
-                // ESB Heavy Power Duct (Crimson Red, -1.2m)
-                createInflowPipe(0xef4444, 0.22, -1.2, -baseW * 0.08, 'ESB 3-Phase');
-                // Gravity Drainage Culvert (Emerald Green, -2.8m)
-                createInflowPipe(0x10b981, 0.38, -2.8, baseW * 0.12, 'Gravity Sewer');
-                // Telecom Optical Microduct (Gold, -0.9m)
-                createInflowPipe(0xeab308, 0.16, -0.9, baseW * 0.30, 'Fiber Optic');
+                if (!isLightStruct || arch.kind === 'house') {
+                    const createInflowPipe = (col, radius, yLevel, xOffset) => {
+                        const pipeLen = Math.max(bboxSize.y * 0.65, 14);
+                        const pipeGeo = new THREE.CylinderGeometry(radius, radius, pipeLen, 14);
+                        const pipeMat = new THREE.MeshStandardMaterial({
+                            color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.45
+                        });
+                        const pipe = new THREE.Mesh(pipeGeo, pipeMat);
+                        pipe.rotation.x = Math.PI / 2;
+                        pipe.position.set(xOffset, yLevel, baseD * 0.48 + pipeLen / 2);
+                        subGroup.add(pipe);
+                    };
+                    createInflowPipe(0x0ea5e9, isLightStruct ? 0.14 : 0.28, isLightStruct ? -0.9 : -1.8, -baseW * 0.25);
+                    if (!isLightStruct) {
+                        createInflowPipe(0xef4444, 0.22, -1.2, -baseW * 0.08);
+                        createInflowPipe(0x10b981, 0.38, -2.8, baseW * 0.12);
+                    }
+                    createInflowPipe(0xeab308, isLightStruct ? 0.1 : 0.16, -0.7, baseW * 0.26);
+                }
 
                 this.buildingGroup.add(subGroup);
             }
 
-            buildGroundEntrance(bboxSize, floorHeight) {
+            buildGroundEntrance(bboxSize, floorHeight, arch) {
                 const entranceGroup = new THREE.Group();
                 entranceGroup.position.y = 0;
+                const kind = arch ? arch.kind : 'tower';
 
-                const canopyW = Math.min(bboxSize.x * 0.45, 14);
-                const canopyD = 4.2;
-                const canopyThick = 0.3;
-                const canopyGeo = new THREE.BoxGeometry(canopyW, canopyThick, canopyD);
-                const canopy = new THREE.Mesh(canopyGeo, this.materials.slabEdge);
-                canopy.position.set(0, floorHeight * 0.95, bboxSize.y * 0.48 + canopyD / 2);
-                entranceGroup.add(canopy);
+                if (kind === 'house' || kind === 'outbuilding') {
+                    const doorW = Math.min(bboxSize.x * 0.22, 1.3);
+                    const doorH = Math.min(floorHeight * 0.72, 2.2);
+                    const door = new THREE.Mesh(
+                        new THREE.BoxGeometry(doorW, doorH, 0.12),
+                        kind === 'outbuilding' ? this.materials.industrialSteel : this.materials.porchTimber
+                    );
+                    door.position.set(0, doorH / 2, bboxSize.y * 0.48);
+                    entranceGroup.add(door);
 
-                const edgeGeo = new THREE.EdgesGeometry(canopyGeo);
-                const line = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, opacity: 0.5, transparent: true }));
-                line.position.copy(canopy.position);
-                entranceGroup.add(line);
+                    if (kind === 'house') {
+                        const canopy = new THREE.Mesh(
+                            new THREE.BoxGeometry(doorW * 1.4, 0.15, 0.9),
+                            this.materials.roofSlate
+                        );
+                        canopy.position.set(0, doorH + 0.12, bboxSize.y * 0.48 + 0.45);
+                        entranceGroup.add(canopy);
+                    }
+                } else {
+                    const canopyW = Math.min(bboxSize.x * 0.45, 14);
+                    const canopyD = kind === 'industrial' ? 1.8 : 4.0;
+                    const canopyGeo = new THREE.BoxGeometry(canopyW, 0.3, canopyD);
+                    const canopy = new THREE.Mesh(canopyGeo, this.materials.slabEdge);
+                    canopy.position.set(0, floorHeight * 0.92, bboxSize.y * 0.48 + canopyD / 2);
+                    entranceGroup.add(canopy);
 
-                [-canopyW * 0.42, canopyW * 0.42].forEach(posX => {
-                    const colGeo = new THREE.CylinderGeometry(0.25, 0.25, floorHeight * 0.95, 16);
-                    const col = new THREE.Mesh(colGeo, this.materials.aluminumFrame);
-                    col.position.set(posX, (floorHeight * 0.95) / 2, bboxSize.y * 0.48 + canopyD * 0.85);
-                    col.castShadow = true;
-                    entranceGroup.add(col);
-                });
-
-                const doorGeo = new THREE.BoxGeometry(canopyW * 0.55, floorHeight * 0.75, 0.1);
-                const doors = new THREE.Mesh(doorGeo, this.materials.entranceDoor);
-                doors.position.set(0, (floorHeight * 0.75) / 2, bboxSize.y * 0.48);
-                entranceGroup.add(doors);
+                    if (kind === 'tower' || kind === 'civic') {
+                        [-canopyW * 0.42, canopyW * 0.42].forEach(posX => {
+                            const col = new THREE.Mesh(
+                                new THREE.CylinderGeometry(0.22, 0.22, floorHeight * 0.92, 14),
+                                kind === 'civic' ? this.materials.heritageStone : this.materials.aluminumFrame
+                            );
+                            col.position.set(posX, (floorHeight * 0.92) / 2, bboxSize.y * 0.48 + canopyD * 0.85);
+                            col.castShadow = true;
+                            entranceGroup.add(col);
+                        });
+                    }
+                    const doors = new THREE.Mesh(
+                        new THREE.BoxGeometry(canopyW * 0.55, floorHeight * 0.75, 0.1),
+                        kind === 'industrial' ? this.materials.industrialSteel : this.materials.entranceDoor
+                    );
+                    doors.position.set(0, (floorHeight * 0.75) / 2, bboxSize.y * 0.48);
+                    entranceGroup.add(doors);
+                }
 
                 this.buildingGroup.add(entranceGroup);
             }
 
-            buildRooftopCrown(centeredShape, totalHeight, bboxSize) {
+            buildRooftopCrown(centeredShape, totalHeight, bboxSize, floors, arch) {
                 const crownGroup = new THREE.Group();
                 crownGroup.position.y = totalHeight;
+                const kind = arch ? arch.kind : 'tower';
+                const roofMat = arch ? arch.roofMaterial : this.materials.roofSlate;
 
-                const parapetH = 1.15;
-                const parapetGeom = new THREE.ExtrudeGeometry(centeredShape, { depth: parapetH, bevelEnabled: false });
-                parapetGeom.rotateX(-Math.PI / 2);
-                const parapetMesh = new THREE.Mesh(parapetGeom, this.materials.roofSlate);
-                crownGroup.add(parapetMesh);
+                if (arch && arch.isPitchedRoof) {
+                    // Authentic Irish pitched gable roof aligned to longest building axis
+                    const w = Math.max(bboxSize.x, 3.0);
+                    const d = Math.max(bboxSize.y, 3.0);
+                    const alongX = w >= d;
+                    const span = alongX ? d : w;
+                    const length = alongX ? w : d;
+                    const ridgeH = kind === 'industrial' ? Math.min(span * 0.14, 2.2) : Math.min(span * 0.34, 3.4);
 
-                const coreW = Math.min(bboxSize.x * 0.32, 10);
-                const coreD = Math.min(bboxSize.y * 0.32, 10);
-                const coreH = 3.8;
-                const coreGeo = new THREE.BoxGeometry(coreW, coreH, coreD);
-                const core = new THREE.Mesh(coreGeo, this.materials.roofSlate);
-                core.position.set(0, coreH / 2, 0);
-                core.castShadow = true;
-                crownGroup.add(core);
+                    const gShape = new THREE.Shape();
+                    gShape.moveTo(-span / 2 - 0.2, 0);
+                    gShape.lineTo(span / 2 + 0.2, 0);
+                    gShape.lineTo(0, ridgeH);
+                    gShape.closePath();
 
-                [-coreW * 0.7, coreW * 0.7].forEach((posX) => {
-                    const hvacGeo = new THREE.BoxGeometry(2.4, 1.6, 2.8);
-                    const hvac = new THREE.Mesh(hvacGeo, this.materials.roofHVAC);
-                    hvac.position.set(posX, 0.8, -coreD * 0.5);
-                    crownGroup.add(hvac);
+                    const gGeo = new THREE.ExtrudeGeometry(gShape, { depth: length + 0.3, bevelEnabled: false });
+                    gGeo.translate(0, 0, -(length + 0.3) / 2);
+                    if (!alongX) gGeo.rotateY(Math.PI / 2);
 
-                    const tankGeo = new THREE.CylinderGeometry(1.1, 1.1, 2.2, 16);
-                    const tank = new THREE.Mesh(tankGeo, this.materials.aluminumFrame);
-                    tank.position.set(posX, 1.1, coreD * 0.5);
-                    crownGroup.add(tank);
-                });
+                    const pitchedMesh = new THREE.Mesh(gGeo, roofMat);
+                    pitchedMesh.castShadow = true;
+                    pitchedMesh.receiveShadow = true;
+                    crownGroup.add(pitchedMesh);
 
-                const spireH = Math.min(totalHeight * 0.22, 18);
-                const spireGeo = new THREE.CylinderGeometry(0.08, 0.35, spireH, 8);
-                const spire = new THREE.Mesh(spireGeo, this.materials.aluminumFrame);
-                spire.position.set(0, coreH + spireH / 2, 0);
-                crownGroup.add(spire);
+                    if (kind === 'house') {
+                        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.65, ridgeH * 0.9, 0.65), this.materials.brickWarm);
+                        chimney.position.set(alongX ? w * 0.25 : 0, ridgeH * 0.75, alongX ? 0 : d * 0.25);
+                        chimney.castShadow = true;
+                        crownGroup.add(chimney);
+                    } else if (kind === 'industrial') {
+                        const skylight = new THREE.Mesh(new THREE.BoxGeometry(alongX ? length * 0.6 : 1.4, 0.35, alongX ? 1.4 : length * 0.6), this.materials.greenhouseGlass);
+                        skylight.position.set(0, ridgeH * 0.85, 0);
+                        crownGroup.add(skylight);
+                    }
+                } else {
+                    const parapetH = kind === 'civic' ? 1.45 : 1.15;
+                    const parapetGeom = new THREE.ExtrudeGeometry(centeredShape, { depth: parapetH, bevelEnabled: false });
+                    parapetGeom.rotateX(-Math.PI / 2);
+                    const parapetMesh = new THREE.Mesh(parapetGeom, kind === 'civic' ? this.materials.heritageStone : this.materials.roofSlate);
+                    crownGroup.add(parapetMesh);
 
-                const beaconGeo = new THREE.SphereGeometry(0.3, 12, 12);
-                const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
-                const beacon = new THREE.Mesh(beaconGeo, beaconMat);
-                beacon.position.set(0, coreH + spireH, 0);
-                crownGroup.add(beacon);
+                    if (arch && arch.hasHeavyHVAC) {
+                        const coreW = Math.min(bboxSize.x * 0.32, 10);
+                        const coreD = Math.min(bboxSize.y * 0.32, 10);
+                        const coreH = 3.2;
+                        const core = new THREE.Mesh(new THREE.BoxGeometry(coreW, coreH, coreD), this.materials.roofSlate);
+                        core.position.set(0, coreH / 2, 0);
+                        core.castShadow = true;
+                        crownGroup.add(core);
+
+                        [-coreW * 0.7, coreW * 0.7].forEach((posX) => {
+                            const hvac = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 2.4), this.materials.roofHVAC);
+                            hvac.position.set(posX, 0.7, -coreD * 0.45);
+                            crownGroup.add(hvac);
+                        });
+
+                        if (arch.hasBeaconSpire) {
+                            const spireH = Math.min(totalHeight * 0.18, 14);
+                            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, spireH, 8), this.materials.aluminumFrame);
+                            spire.position.set(0, coreH + spireH / 2, 0);
+                            crownGroup.add(spire);
+                            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+                            beacon.position.set(0, coreH + spireH, 0);
+                            crownGroup.add(beacon);
+                        }
+                    } else if (kind === 'civic' && /church|cathedral|courthouse/.test(arch.rawType || '')) {
+                        const spireH = Math.min(totalHeight * 0.35, 16);
+                        const dome = new THREE.Mesh(new THREE.ConeGeometry(Math.min(bboxSize.x, bboxSize.y) * 0.12, spireH, 12), this.materials.roofSlate);
+                        dome.position.set(0, spireH / 2 + 1.0, 0);
+                        crownGroup.add(dome);
+                    }
+                }
 
                 crownGroup.userData = { isCrown: true, baseY: totalHeight };
                 this.crownGroup = crownGroup;
@@ -1475,12 +1598,16 @@
                 
                 // Authoritative Local Planning Authority
                 let council = p.planning_authority;
-                if (!council || council.length < 5 || council.startsWith('D') || council.startsWith('K') || council.startsWith('A')) {
-                    if (district.includes('Fingal') || district.includes('Blanchardstown') || district.includes('Swords') || district.includes('Malahide') || district.includes('Howth') || district.includes('Balbriggan')) {
+                if (!council || council.length < 5 || council.startsWith('D') || council.startsWith('K') || council.startsWith('A') || council.startsWith('W')) {
+                    if (district.includes('Maynooth') || district.includes('Kildare')) {
+                        council = 'Kildare County Council';
+                    } else if (district.includes('Bray') || district.includes('Wicklow')) {
+                        council = 'Wicklow County Council';
+                    } else if (district.includes('Fingal') || district.includes('Blanchardstown') || district.includes('Swords') || district.includes('Malahide') || district.includes('Howth') || district.includes('Balbriggan') || district.includes('Skerries') || district.includes('Rush') || district.includes('Lusk') || district.includes('Donabate')) {
                         council = 'Fingal County Council';
-                    } else if (district.includes('Tallaght') || district.includes('Clondalkin') || district.includes('Lucan') || district.includes('South Dublin') || district.includes('Palmerstown')) {
+                    } else if (district.includes('Tallaght') || district.includes('Clondalkin') || district.includes('Lucan') || district.includes('South Dublin') || district.includes('Palmerstown') || district.includes('Citywest')) {
                         council = 'South Dublin County Council';
-                    } else if (district.includes('Laoghaire') || district.includes('Sandyford') || district.includes('Dundrum') || district.includes('Blackrock') || district.includes('Dalkey') || district.includes('Stillorgan')) {
+                    } else if (district.includes('Laoghaire') || district.includes('Sandyford') || district.includes('Dundrum') || district.includes('Blackrock') || district.includes('Dalkey') || district.includes('Stillorgan') || district.includes('Ballinteer') || district.includes('Knocklyon') || district.includes('Foxrock') || district.includes('Shankill')) {
                         council = 'Dún Laoghaire-Rathdown County Council';
                     } else {
                         council = 'Dublin City Council';
@@ -1491,23 +1618,37 @@
                 let eircode = p.eircode || p['addr:postcode'];
                 if (!eircode || eircode === 'D02 X3K8' || eircode.includes('Cadastral')) {
                     let prefix = 'D02';
-                    if (district.includes('Dublin 4') || district.includes('Ballsbridge') || district.includes('Donnybrook')) prefix = 'D04';
-                    else if (district.includes('Dublin 15') || district.includes('Blanchardstown')) prefix = 'D15';
-                    else if (district.includes('Dublin 24') || district.includes('Tallaght')) prefix = 'D24';
+                    if (district.includes('Maynooth') || district.includes('Kildare')) prefix = 'W23';
+                    else if (district.includes('Bray') || district.includes('Wicklow')) prefix = 'A98';
+                    else if (district.includes('Balbriggan')) prefix = 'K32';
+                    else if (district.includes('Skerries')) prefix = 'K34';
+                    else if (district.includes('Lusk')) prefix = 'K45';
+                    else if (district.includes('Rush')) prefix = 'K56';
+                    else if (district.includes('Dublin 15') || district.includes('Blanchardstown') || district.includes('Castleknock')) prefix = 'D15';
+                    else if (district.includes('Dublin 24') || district.includes('Tallaght') || district.includes('Firhouse')) prefix = 'D24';
+                    else if (district.includes('Dublin 22') || district.includes('Clondalkin') || district.includes('Citywest')) prefix = 'D22';
+                    else if (district.includes('Dublin 20') || district.includes('Palmerstown')) prefix = 'D20';
+                    else if (district.includes('Lucan') || district.includes('Adamstown')) prefix = 'K78';
                     else if (district.includes('Dublin 18') || district.includes('Sandyford') || district.includes('Carrickmines')) prefix = 'D18';
-                    else if (district.includes('Lucan') || district.includes('Palmerstown') || district.includes('Dublin 20')) prefix = 'K78';
+                    else if (district.includes('Dublin 14') || district.includes('Dundrum') || district.includes('Churchtown')) prefix = 'D14';
+                    else if (district.includes('Dublin 16') || district.includes('Ballinteer') || district.includes('Knocklyon')) prefix = 'D16';
                     else if (district.includes('Swords') || district.includes('Airport') || district.includes('North County')) prefix = 'K67';
-                    else if (district.includes('Malahide') || district.includes('Portmarnock')) prefix = 'K36';
+                    else if (district.includes('Malahide') || district.includes('Portmarnock') || district.includes('Donabate')) prefix = 'K36';
                     else if (district.includes('Laoghaire') || district.includes('Dalkey')) prefix = 'A96';
                     else if (district.includes('Blackrock') || district.includes('Stillorgan')) prefix = 'A94';
-                    else if (district.includes('Dublin 1') || district.includes('City Centre (D01)') || district.includes('IFSC') || district.includes('O\'Connell')) prefix = 'D01';
-                    else if (district.includes('Dublin 3') || district.includes('Clontarf') || district.includes('Raheny')) prefix = 'D03';
+                    else if (district.includes('Dublin 17') || district.includes('Coolock') || district.includes('Darndale')) prefix = 'D17';
+                    else if (district.includes('Dublin 13') || district.includes('Howth') || district.includes('Sutton')) prefix = 'D13';
+                    else if (district.includes('Dublin 11') || district.includes('Finglas')) prefix = 'D11';
+                    else if (district.includes('Dublin 12') || district.includes('Crumlin') || district.includes('Drimnagh')) prefix = 'D12';
+                    else if (district.includes('Dublin 10') || district.includes('Ballyfermot')) prefix = 'D10';
                     else if (district.includes('Dublin 9') || district.includes('Drumcondra') || district.includes('Glasnevin')) prefix = 'D09';
                     else if (district.includes('Dublin 8') || district.includes('Inchicore') || district.includes('Kilmainham') || district.includes('Liberties')) prefix = 'D08';
-                    else if (district.includes('Dublin 6') || district.includes('Rathmines') || district.includes('Ranelagh')) prefix = 'D06';
                     else if (district.includes('Dublin 7') || district.includes('Phibsborough') || district.includes('Smithfield') || district.includes('Four Courts')) prefix = 'D07';
-                    else if (district.includes('Dublin 11') || district.includes('Finglas')) prefix = 'D11';
-                    else if (district.includes('Dublin 13') || district.includes('Howth') || district.includes('Sutton')) prefix = 'D13';
+                    else if (district.includes('Dublin 6') || district.includes('Rathmines') || district.includes('Ranelagh')) prefix = 'D06';
+                    else if (district.includes('Dublin 5') || district.includes('Raheny') || district.includes('Artane')) prefix = 'D05';
+                    else if (district.includes('Dublin 4') || district.includes('Ballsbridge') || district.includes('Donnybrook')) prefix = 'D04';
+                    else if (district.includes('Dublin 3') || district.includes('Clontarf')) prefix = 'D03';
+                    else if (district.includes('Dublin 1') || district.includes('City Centre (D01)') || district.includes('IFSC') || district.includes('O\'Connell')) prefix = 'D01';
                     
                     const hashNum = Math.abs(featId.toString().split('').reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0),0));
                     eircode = `${prefix} X${(hashNum % 899) + 101}`;
